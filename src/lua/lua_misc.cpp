@@ -13,6 +13,17 @@
 #include "game/game.hpp"
 #include "game/levelsector.hpp"
 
+#include "system.hpp"
+
+double getGlobalDegreeRad(){
+    return static_cast<double>((degree % 360)) * M_PI / 180.0;
+}
+
+int getGlobalDegree(){
+    return degree;
+}
+
+
 namespace PK2lua{
 
 LevelSector* GetSector(int id){
@@ -61,6 +72,9 @@ void ExposeMiscAPI(sol::table& PK2_API){
 
     PK2_API["passLevel"] = [](){Game->finish();};
     PK2_API["gameOver"] = [](){Game->game_over=true;};
+
+    PK2_API["getGlobalDegree"] = getGlobalDegree;
+    PK2_API["getGlobalDegreeRad"] = getGlobalDegreeRad;
 }
 
 
