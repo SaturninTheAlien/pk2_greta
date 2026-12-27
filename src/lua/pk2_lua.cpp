@@ -85,7 +85,7 @@ sol::object PK2Require(sol::state& lua, const std::string&moduleName, sol::funct
     }
 }
 
-sol::state* CreateGameLuaVM(const std::string& main_lua_script){
+sol::state* CreateGameLuaVM(const std::string& main_lua_script, u32 random_seed){
     if(main_lua_script.empty()){
         PLog::Write(PLog::INFO, "PK2lua", "No Lua scripting in this level");
         return nullptr;
@@ -100,6 +100,9 @@ sol::state* CreateGameLuaVM(const std::string& main_lua_script){
             sol::lib::coroutine,
             sol::lib::utf8,
             sol::lib::package);
+
+    // Lua seeds math.random from the clock and memory addresses; use the level seed instead
+    (*lua)["math"]["randomseed"](random_seed);
 
     sol::function _require_fallback = (*lua)["require"];
     (*lua)["require"] = [lua, _require_fallback](const std::string& moduleName){

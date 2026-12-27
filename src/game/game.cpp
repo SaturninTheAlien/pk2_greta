@@ -583,7 +583,7 @@ void GameClass::start()
 	 */
 	if (this->level.lua_script != "")
 	{
-		this->lua = PK2lua::CreateGameLuaVM(this->level.lua_script);
+		this->lua = PK2lua::CreateGameLuaVM(this->level.lua_script, this->seed);
 	}
 	else
 	{

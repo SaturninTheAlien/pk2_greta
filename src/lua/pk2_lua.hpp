@@ -12,6 +12,7 @@
 
 #include "3rd_party/sol.hpp"
 #include "engine/PFile.hpp"
+#include "engine/types.hpp"
 
 
 
@@ -19,7 +20,11 @@ class EpisodeClass;
 
 namespace PK2lua{
 
-sol::state* CreateGameLuaVM(const std::string& main_lua_script);
+/**
+ * @brief
+ * random_seed seeds the script's math.random, so scripted levels replay like the rest of the game.
+ */
+sol::state* CreateGameLuaVM(const std::string& main_lua_script, u32 random_seed);
 void DestroyGameLuaVM(sol::state *& lua);
 void UpdateLua();
 
