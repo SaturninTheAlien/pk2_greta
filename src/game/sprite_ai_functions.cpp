@@ -28,7 +28,7 @@ void Rooster(SpriteClass*s){
     {
         s->jump_timer = 1;
         while (s->a == 0)
-            s->a = PRandom::gameplay_rng.randomInt(2) - PRandom::gameplay_rng.randomInt(2);
+            s->a = PRandom::gameplay_rng.randomSpread(2);
     }
 
     if (PRandom::gameplay_rng.randomInt(20) == 1 && s->b == 0 && s->jump_timer == 0 && !s->can_move_right && !s->flip_x)
@@ -46,12 +46,12 @@ void Rooster(SpriteClass*s){
     }
 
     if (PRandom::gameplay_rng.randomInt(200) == 10)
-        s->a = PRandom::gameplay_rng.randomInt(2) - PRandom::gameplay_rng.randomInt(2);
+        s->a = PRandom::gameplay_rng.randomSpread(2);
 
     if (s->jump_timer == s->prototype->max_jump && s->a == 0)
     {
         while (s->a == 0)
-            s->a = PRandom::gameplay_rng.randomInt(2) - PRandom::gameplay_rng.randomInt(2);
+            s->a = PRandom::gameplay_rng.randomSpread(2);
     }
 
     if (s->a < 0)
@@ -285,8 +285,11 @@ void Random_Change_Dir_H(SpriteClass*s){
     {
         int max = (int)(s->prototype->max_speed / 4);
 
-        while (s->a == 0 && max > 0)
-            s->a = PRandom::gameplay_rng.randomInt(max)+1 - PRandom::gameplay_rng.randomInt(max)+1;
+        while (s->a == 0 && max > 0) {
+            int first = PRandom::gameplay_rng.randomInt(max);
+            int second = PRandom::gameplay_rng.randomInt(max);
+            s->a = first+1 - second+1;
+        }
     }
 }
 
@@ -892,10 +895,10 @@ void Random_Move_Vert_Hori(SpriteClass* s){
 		if (max != 0)
 		{
 			while (s->a == 0)
-				s->a = PRandom::gameplay_rng.randomInt(max+1) - PRandom::gameplay_rng.randomInt(max+1);
+				s->a = PRandom::gameplay_rng.randomSpread(max+1);
 
 			while (s->b == 0)
-				s->b = PRandom::gameplay_rng.randomInt(max+1) - PRandom::gameplay_rng.randomInt(max+1);
+				s->b = PRandom::gameplay_rng.randomSpread(max+1);
 
 			//a /= 3.0;
 			//b /= 3.0;
@@ -1297,7 +1300,7 @@ void RandomStartDirection(SpriteClass*sprite){
 	sprite->a = (PRandom::gameplay_rng.randomInt(2)*2 - 1) * sprite->prototype->max_speed / 3.5;
 	
 	/*while (sprite->a == 0) {
-		sprite->a = ((PRandom::gameplay_rng.randomInt(2) - PRandom::gameplay_rng.randomInt(2)) * sprite->prototype->max_speed) / 3.5;//2;
+		sprite->a = (PRandom::gameplay_rng.randomSpread(2) * sprite->prototype->max_speed) / 3.5;//2;
 	}*/
 }
 
@@ -1305,7 +1308,7 @@ void RandomStartDirectionVert(SpriteClass*sprite){
 	sprite->b = (PRandom::gameplay_rng.randomInt(2)*2 - 1) * sprite->prototype->max_speed / 3.5;
 	
 	/*while (sprite->b == 0) {
-		sprite->b = ((PRandom::gameplay_rng.randomInt(2) - PRandom::gameplay_rng.randomInt(2)) * sprite->prototype->max_speed) / 3.5;//2;
+		sprite->b = (PRandom::gameplay_rng.randomSpread(2) * sprite->prototype->max_speed) / 3.5;//2;
 	}*/
 }
 

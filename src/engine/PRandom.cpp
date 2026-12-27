@@ -43,6 +43,12 @@ int Generator::randomInt(int n) {
     return static_cast<int>(this->next() % range);
 }
 
+int Generator::randomSpread(int n) {
+    int first = this->randomInt(n);
+    int second = this->randomInt(n);
+    return first - second;
+}
+
 double Generator::randomUnit() {
     return static_cast<double>(this->next()) / 4294967295.0;
 }

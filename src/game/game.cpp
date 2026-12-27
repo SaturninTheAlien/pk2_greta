@@ -1188,16 +1188,16 @@ void GameClass::updateCamera()
 
 	if (this->vibration > 0)
 	{
-		this->dcamera_x += (PRandom::gameplay_rng.randomInt(this->vibration) - PRandom::gameplay_rng.randomInt(this->vibration)) / 5;
-		this->dcamera_y += (PRandom::gameplay_rng.randomInt(this->vibration) - PRandom::gameplay_rng.randomInt(this->vibration)) / 5;
+		this->dcamera_x += PRandom::gameplay_rng.randomSpread(this->vibration) / 5;
+		this->dcamera_y += PRandom::gameplay_rng.randomSpread(this->vibration) / 5;
 
 		this->vibration--;
 	}
 
 	if (this->button_vibration > 0)
 	{
-		this->dcamera_x += (PRandom::gameplay_rng.randomInt(9) - PRandom::gameplay_rng.randomInt(9)); // 3
-		this->dcamera_y += (PRandom::gameplay_rng.randomInt(9) - PRandom::gameplay_rng.randomInt(9));
+		this->dcamera_x += PRandom::gameplay_rng.randomSpread(9); // 3
+		this->dcamera_y += PRandom::gameplay_rng.randomSpread(9);
 
 		this->button_vibration--;
 	}

@@ -420,7 +420,10 @@ void SpriteOnDeath(SpriteClass* sprite){
 
 			if(bonuses_number>1){
 				for(int i=0;i<bonuses_number;++i){
-					sector->sprites.addDroppedBonusSprite(bonus, sprite->x+(10-PRandom::gameplay_rng.randomInt(21)),sprite->y+(10-PRandom::gameplay_rng.randomInt(21)));
+					// y first: the order GCC has always evaluated these two arguments in (right to left)
+					int offset_y = 10 - PRandom::gameplay_rng.randomInt(21);
+					int offset_x = 10 - PRandom::gameplay_rng.randomInt(21);
+					sector->sprites.addDroppedBonusSprite(bonus, sprite->x + offset_x, sprite->y + offset_y);
 				}
 			}
 			else if(bonuses_number==1){

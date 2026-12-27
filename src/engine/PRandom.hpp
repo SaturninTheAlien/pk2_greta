@@ -47,6 +47,13 @@ public:
 
     /**
      * @brief
+     * randomInt(n) - randomInt(n), with the first roll drawn first. Written as one expression, C++ leaves
+     * the order of the two draws to the compiler, and compilers differ, so replays would too.
+     */
+    int randomSpread(int n);
+
+    /**
+     * @brief
      * Uniform in [0, 1], like double(rand()) / RAND_MAX.
      */
     double randomUnit();
