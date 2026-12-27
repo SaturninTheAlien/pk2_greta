@@ -1442,11 +1442,12 @@ void StaticProjectile(SpriteClass*sprite, SpriteClass*shooter){
 
 
 void ProjectileAimRandomly(SpriteClass*sprite, SpriteClass*){
-	double angle = PRandom::gameplay_rng.randomUnit() * 2 * M_PI;
+	// From the fixed table, in 2 degree steps: cos() and sin() differ in the last bit between C libraries
+	int entry = PRandom::gameplay_rng.randomInt(360);
 	double v = sprite->prototype->max_speed;
 
-	sprite->a = v * cos(angle);
-	sprite->b = v * sin(angle);
+	sprite->a = v * cos_table(entry) / 33.0;
+	sprite->b = v * sin_table(entry) / 33.0;
 }
 
 void ProjectileAimAtPlayer(SpriteClass*sprite, SpriteClass*shooter){
