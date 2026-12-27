@@ -15,6 +15,11 @@
 #include <cmath>
 #include <string>
 
+// Gameplay must compute the same bits on every platform; -ffast-math lets the compiler change results
+#if defined(__FAST_MATH__)
+#error "Pekka Kana 2 must not be built with -ffast-math: replays would differ between builds"
+#endif
+
 int screen_width  = 800;
 int screen_height = 480;
 
