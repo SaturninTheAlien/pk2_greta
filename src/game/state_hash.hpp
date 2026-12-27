@@ -11,6 +11,14 @@
 
 /**
  * @brief
+ * Version of the walk in GameClass::visitState. Raise it when the walk changes, and keep the older
+ * versions' walks (skip what they did not cover), so recordings made with older builds stay checkable.
+ * 1: first walk. 2: adds the touch-button and double-speed flags, the screen fade and the Game of Life.
+ */
+const int STATE_WALK_VERSION = 2;
+
+/**
+ * @brief
  * Receives every value that makes up the game state, see GameClass::visitState.
  * The same walk feeds the per-frame hash of a replay and the readable dump used to find
  * where two runs went apart, so the two can never cover different fields.

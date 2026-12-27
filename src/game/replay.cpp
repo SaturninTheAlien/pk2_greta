@@ -22,9 +22,9 @@ namespace Replay {
 
 namespace {
 
-// Raise the version whenever GameClass::visitState changes: older recordings hold hashes of a different walk
+// The recording's version is the version of the state walk its hashes were made with (STATE_WALK_VERSION)
 const char* const FORMAT_PREFIX = "PK2 replay ";
-const int FORMAT_VERSION = 2;
+const int OLDEST_VERSION = 1;
 
 enum class Mode {
     NONE,
@@ -73,6 +73,7 @@ std::size_t recordedFrames = 0;
 // Replaying
 std::vector<Frame> frames;
 GameplaySettings recordedSettings;
+int recordedVersion = STATE_WALK_VERSION;
 std::size_t currentFrame = 0;
 bool settingsChecked = false;
 bool diverged = false;
@@ -133,14 +134,14 @@ bool decodeFrame(const std::string& line, Frame& frame) {
 
 u64 hashState(GameClass& game) {
     StateHasher hasher;
-    game.visitState(hasher);
+    game.visitState(hasher, recordedVersion);
     return hasher.getHash();
 }
 
 void writeHeader(const GameClass& game) {
     GameplaySettings s = GameplaySettings::current();
     std::fprintf(output, "%s%d\nlevel %s\nseed %u\nscreen %d %d\ndouble_speed %d\ntouchscreen %d\n",
-        FORMAT_PREFIX, FORMAT_VERSION, levelPath.c_str(), game.seed, s.screenWidth, s.screenHeight, s.doubleSpeed, s.touchscreen);
+        FORMAT_PREFIX, STATE_WALK_VERSION, levelPath.c_str(), game.seed, s.screenWidth, s.screenHeight, s.doubleSpeed, s.touchscreen);
 }
 
 void fail(const std::string& reason) {
@@ -178,11 +179,12 @@ bool startReplay(const std::string& path, std::string& level) {
         return false;
     }
     int version = std::atoi(line.c_str() + std::char_traits<char>::length(FORMAT_PREFIX));
-    if (version != FORMAT_VERSION) {
-        std::printf("\"%s\" is a version %d recording; this build replays version %d (the recorded state differs)\n",
-            path.c_str(), version, FORMAT_VERSION);
+    if (version < OLDEST_VERSION || version > STATE_WALK_VERSION) {
+        std::printf("\"%s\" is a version %d recording; this build replays versions %d to %d\n",
+            path.c_str(), version, OLDEST_VERSION, STATE_WALK_VERSION);
         return false;
     }
+    recordedVersion = version;
 
     bool haveSeed = false;
     while (std::getline(in, line)) {
@@ -271,7 +273,7 @@ void endFrame(GameClass& game) {
     if (stateLog != nullptr) {
         StateWriter writer(stateLog);
         std::fprintf(stateLog, "\nframe %zu hash %016" PRIx64, mode == Mode::RECORD ? recordedFrames : currentFrame, hash);
-        game.visitState(writer);
+        game.visitState(writer, recordedVersion);
         std::fprintf(stateLog, "\n");
     }
 

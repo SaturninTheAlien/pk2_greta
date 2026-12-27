@@ -609,7 +609,7 @@ static std::string prototypeName(const PrototypeClass* prototype)
 	return prototype == nullptr ? std::string() : prototype->filename;
 }
 
-void GameClass::visitState(StateVisitor& v)
+void GameClass::visitState(StateVisitor& v, int version)
 {
 	v.begin("game", 0);
 	v.integer("game_over", this->game_over);
@@ -644,12 +644,14 @@ void GameClass::visitState(StateVisitor& v)
 	v.integer("info_timer", this->info_timer);
 	v.text("info_text", this->info_text);
 	v.integer("last_checkpoint", relativeSpriteId(this->lastCheckpoint, this->firstSpriteId));
-	v.integer("touch_gift_was_pressed", this->touchGiftWasPressed);
-	v.integer("touch_tab_was_pressed", this->touchTabWasPressed);
-	v.integer("skip_draw", this->skipDraw);
-	// The fade decides on which frame a finished level is left
-	v.real("screen_alpha", Screen_Alpha());
-	v.integer("fading", Is_Fading());
+	if (version >= 2) {
+		v.integer("touch_gift_was_pressed", this->touchGiftWasPressed);
+		v.integer("touch_tab_was_pressed", this->touchTabWasPressed);
+		v.integer("skip_draw", this->skipDraw);
+		// The fade decides on which frame a finished level is left
+		v.real("screen_alpha", Screen_Alpha());
+		v.integer("fading", Is_Fading());
+	}
 	v.integer("random_calls", static_cast<s64>(PRandom::gameplay_rng.getCalls()));
 
 	v.integer("gifts", this->gifts.count());
@@ -657,7 +659,9 @@ void GameClass::visitState(StateVisitor& v)
 		v.text("gift", prototypeName(this->gifts.get(i)));
 	}
 
-	PK2lua::VisitGameOfLifeState(v);
+	if (version >= 2) {
+		PK2lua::VisitGameOfLifeState(v);
+	}
 
 	for (std::size_t si = 0; si < this->level.sectors.size(); ++si) {
 		const LevelSector* sector = this->level.sectors[si];

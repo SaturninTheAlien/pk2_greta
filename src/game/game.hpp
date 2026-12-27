@@ -108,8 +108,9 @@ class GameClass {
 		 * Two runs are in the same state when every value is bit for bit the same.
 		 * Pointers are replaced by ids relative to the level and by prototype file names,
 		 * so the walk does not depend on where things are in memory.
+		 * version selects an older walk (see STATE_WALK_VERSION), for checking older recordings.
 		 */
-		void visitState(StateVisitor& visitor);
+		void visitState(StateVisitor& visitor, int version);
 
 		void start();
 		void finish();
