@@ -30,6 +30,7 @@
 #include "engine/PFilesystem.hpp"
 #include "engine/PRandom.hpp"
 #include "game/state_hash.hpp"
+#include "game/replay.hpp"
 
 
 #include "lua/pk2_lua.hpp"
@@ -281,9 +282,16 @@ void GameClass::applyAction(GameAction action)
 
 void GameClass::update(int &debug_active_sprites)
 {
-	this->controls = PlayerControls::read();
-	this->controls.actions.swap(this->pendingActions);
+	if(Replay::isReplaying()){
+		this->controls = Replay::nextControls();
+	}
+	else{
+		this->controls = PlayerControls::read();
+		this->controls.actions.swap(this->pendingActions);
+	}
 	this->pendingActions.clear();
+	Replay::recordControls(this->controls);
+
 	for(GameAction action: this->controls.actions){
 		this->applyAction(action);
 	}

@@ -27,6 +27,7 @@
 #include "system.hpp"
 #include "settings/settings.hpp"
 #include "settings/config_txt.hpp"
+#include "game/replay.hpp"
 
 PlayingScreen::PlayingScreen(){
 
@@ -477,6 +478,8 @@ void PlayingScreen::Loop(){
 		Piste::ignore_frame();
 
 	}
+
+	Replay::endFrame(*Game);
 	
 	if (Game->exit_timer == 1 && !Is_Fading()) {
 		if (Game->level_clear) {
