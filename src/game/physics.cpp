@@ -747,13 +747,13 @@ void UpdateSprite(SpriteClass* sprite){
 
 	if (sprite->isPlayer() && sprite->energy > 0){
 
-		InputSettingsMulti input = Settings.getInput();
+		const PlayerControls& controls = Game->controls;
 
 		/* ATTACK 1 */
-		if ((input.attack1.isPressed() || TouchScreenControls.egg) && sprite->charging_timer == 0 && sprite->ammo1 != nullptr)
+		if ((controls.attack1 || controls.touchEgg) && sprite->charging_timer == 0 && sprite->ammo1 != nullptr)
 			sprite->attack1_timer = sprite->prototype->attack1_time;
 		/* ATTACK 2 */
-		else if ((input.attack2.isPressed() || TouchScreenControls.doodle) && sprite->charging_timer == 0 && sprite->ammo2 != nullptr)
+		else if ((controls.attack2 || controls.touchDoodle) && sprite->charging_timer == 0 && sprite->ammo2 != nullptr)
 				sprite->attack2_timer = sprite->prototype->attack2_time;
 		
 		if(sprite->player_c==1){
@@ -762,29 +762,29 @@ void UpdateSprite(SpriteClass* sprite){
 			sprite->crouched = false;
 
 
-			bool axis_couch = Settings.getJoystickAxis(1) > 0.5;
-			if ((input.down.isPressed() || TouchScreenControls.down || axis_couch) && !sprite->can_move_down) {
+			bool axis_couch = controls.axisY > 0.5;
+			if ((controls.down || controls.touchDown || axis_couch) && !sprite->can_move_down) {
 				sprite->crouched = true;
 				sprite_upper += sprite_height/1.5;
 			}
 
 			/* SLOW WALK */
-			if ( input.walk_slow.isPressed() || TouchScreenControls.pad_button == 1 || TouchScreenControls.pad_button == 3)
+			if ( controls.walkSlow || controls.touchPad == 1 || controls.touchPad == 3)
 				add_speed = false;
 
 			/* NAVIGATING*/
 
-			int navigation = Settings.getJoystickAxis(0) * 100;;
+			int navigation = controls.axisX * 100;;
 
-			if (TouchScreenControls.pad_button == 0 || TouchScreenControls.pad_button == 1)
+			if (controls.touchPad == 0 || controls.touchPad == 1)
 				navigation = -100;
-			else if (TouchScreenControls.pad_button == 3 || TouchScreenControls.pad_button == 4)
+			else if (controls.touchPad == 3 || controls.touchPad == 4)
 				navigation = 100;
 
-			if (input.right.isPressed())
+			if (controls.right)
 				navigation = 100;
 			
-			if (input.left.isPressed())
+			if (controls.left)
 				navigation = -100;
 
 			double a_lisays = 0.04;//0.08;
@@ -818,7 +818,7 @@ void UpdateSprite(SpriteClass* sprite){
 		if(sprite->player_c < 3){
 			/* JUMPING */
 			if (sprite->prototype->weight > 0 && !sprite->swimming) {
-				if (input.up.isPressed() || TouchScreenControls.up) {
+				if (controls.up || controls.touchUp) {
 					if (!sprite->crouched) {
 						if (sprite->jump_timer == 0)
 							Play_GameSFX(Episode->sfx.jump_sound, 100, (int)sprite->x, (int)sprite->y,
@@ -833,8 +833,8 @@ void UpdateSprite(SpriteClass* sprite){
 				}
 
 				/* dripping quietly down */
-				bool axis_up = Settings.getJoystickAxis(1) < -0.5;
-				if ((input.up.isPressed() || TouchScreenControls.up || axis_up) && sprite->jump_timer >= 150/*90+20*/ &&
+				bool axis_up = controls.axisY < -0.5;
+				if ((controls.up || controls.touchUp || axis_up) && sprite->jump_timer >= 150/*90+20*/ &&
 					sprite->prototype->can_glide)
 					gliding = true;
 			}
@@ -845,10 +845,10 @@ void UpdateSprite(SpriteClass* sprite){
 				if (sprite->max_speed_available)
 					speed *= max_speed;
 
-				if (input.up.isPressed() || TouchScreenControls.up || Settings.getJoystickAxis(1) < -0.5)
+				if (controls.up || controls.touchUp || controls.axisY < -0.5)
 					sprite->b -= speed;
 
-				if (input.down.isPressed() || TouchScreenControls.down || Settings.getJoystickAxis(1) > 0.5)
+				if (controls.down || controls.touchDown || controls.axisY > 0.5)
 					sprite->b += speed;
 
 				sprite->jump_timer = 0;

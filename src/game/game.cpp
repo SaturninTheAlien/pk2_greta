@@ -124,35 +124,22 @@ void GameClass::exposePlayerToAIs(){
 
 void GameClass::onKeyPressed(const PInput::Key& key){
 
-	if(this->game_over || this->level_clear){
-		if (this->exit_timer > 4)
-			this->exit_timer = 4;
-
-	} else {
-		InputSettingsMulti input = Settings.getInput();
-		if(input.open_gift.wasPressed(key)){
-
-			if(this->giftCooldown==0){
-				this->gifts.use(this->playerSprite->level_sector->sprites, this->playerSprite);	
-				this->giftCooldown = 9;
-			}	
-		}
-		else if(input.pauseGame.wasPressed(key)){
-			this->paused = !this->paused;
-		}
-		else if(input.commitSuicide.wasPressed(key) && !this->paused){
-			if (!config_txt.silent_suicide){
-				this->playerSprite->damage_taken = this->playerSprite->energy;
-				this->playerSprite->damage_taken_type = DAMAGE_SELF_DESTRUCTION;
-				this->playerSprite->self_destruction = true;
-			}else{
-				this->playerSprite->energy = 0;
-				this->playerSprite->removed = true;
-			}
-		}
-		else if(input.cycleGifts.wasPressed(key)){
-			this->gifts.changeOrder();
-		}
+	// Queued, and applied at the start of the next update with the rest of the frame's controls
+	InputSettingsMulti input = Settings.getInput();
+	if(input.open_gift.wasPressed(key)){
+		this->pendingActions.push_back(GameAction::OPEN_GIFT);
+	}
+	else if(input.pauseGame.wasPressed(key)){
+		this->pendingActions.push_back(GameAction::PAUSE);
+	}
+	else if(input.commitSuicide.wasPressed(key)){
+		this->pendingActions.push_back(GameAction::SUICIDE);
+	}
+	else if(input.cycleGifts.wasPressed(key)){
+		this->pendingActions.push_back(GameAction::CYCLE_GIFTS);
+	}
+	else{
+		this->pendingActions.push_back(GameAction::OTHER);
 	}
 
 	if (dev_mode){
@@ -252,8 +239,54 @@ void GameClass::onKeyPressed(const PInput::Key& key){
 	}
 }
 
+void GameClass::applyAction(GameAction action)
+{
+	if(this->game_over || this->level_clear){
+		if (this->exit_timer > 4)
+			this->exit_timer = 4;
+		return;
+	}
+
+	switch(action){
+	case GameAction::OPEN_GIFT:
+		if(this->giftCooldown==0){
+			this->gifts.use(this->playerSprite->level_sector->sprites, this->playerSprite);	
+			this->giftCooldown = 9;
+		}
+		break;
+	case GameAction::PAUSE:
+		this->paused = !this->paused;
+		break;
+	case GameAction::SUICIDE:
+		if(this->paused){
+			break;
+		}
+		if (!config_txt.silent_suicide){
+			this->playerSprite->damage_taken = this->playerSprite->energy;
+			this->playerSprite->damage_taken_type = DAMAGE_SELF_DESTRUCTION;
+			this->playerSprite->self_destruction = true;
+		}else{
+			this->playerSprite->energy = 0;
+			this->playerSprite->removed = true;
+		}
+		break;
+	case GameAction::CYCLE_GIFTS:
+		this->gifts.changeOrder();
+		break;
+	case GameAction::OTHER:
+		break;
+	}
+}
+
 void GameClass::update(int &debug_active_sprites)
 {
+	this->controls = PlayerControls::read();
+	this->controls.actions.swap(this->pendingActions);
+	this->pendingActions.clear();
+	for(GameAction action: this->controls.actions){
+		this->applyAction(action);
+	}
+
 	this->exposePlayerToAIs();
 
 	if(dev_mode){
@@ -284,17 +317,17 @@ void GameClass::update(int &debug_active_sprites)
 	if(Settings.touchscreen_mode){
 
 		static bool useGiftWasPressed = false;
-		if(TouchScreenControls.gift && !useGiftWasPressed){
+		if(this->controls.touchGift && !useGiftWasPressed){
 			this->gifts.use(this->playerSprite->level_sector->sprites, this->playerSprite);				
 		}
-		useGiftWasPressed = TouchScreenControls.gift;
+		useGiftWasPressed = this->controls.touchGift;
 
 
 		static bool cycleGiftsWasPressed = false;
-		if(TouchScreenControls.tab && !cycleGiftsWasPressed){
+		if(this->controls.touchTab && !cycleGiftsWasPressed){
 			this->gifts.changeOrder();
 		}
-		cycleGiftsWasPressed = TouchScreenControls.tab;
+		cycleGiftsWasPressed = this->controls.touchTab;
 	}
 
 	if (!this->level_clear && (!this->has_time || this->timeout > 0))

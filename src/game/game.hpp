@@ -11,6 +11,7 @@
 #include "sprites_handler.hpp"
 #include "levelclass.hpp"
 #include "gifts.hpp"
+#include "player_controls.hpp"
 
 const int TIME_FPS = 100; //(dec)conds * TIME_FPS = FRAMES
 const int INFO_TIME = 700;
@@ -30,6 +31,9 @@ class GameClass {
 
 		// Seed of PRandom::gameplay_rng for this level; a recording stores it so the run can be replayed
 		u32 seed = 0;
+
+		// The player's input for the current frame; gameplay reads input only from here
+		PlayerControls controls;
 		
 		bool game_over = false;
 		bool level_clear = false;
@@ -148,6 +152,9 @@ class GameClass {
 
 		void exposePlayerToAIs();
 		void seedGameplayRandom();
+		void applyAction(GameAction action);
+
+		std::vector<GameAction> pendingActions;
 
 		nlohmann::json toJson()const;
 		void fromJson(const nlohmann::json& j);
