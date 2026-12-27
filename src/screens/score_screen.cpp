@@ -30,6 +30,7 @@
 #include <stdexcept>
 #include <sstream>
 #include <cstring>
+#include "engine/PRandom.hpp"
 
 enum {
 	COUNT_NOTHING,
@@ -184,7 +185,7 @@ int ScoreScreen::Draw_ScoreCount() {
 
 				if(i<apples_counted){
 					if (apples_counted >= Game->apples_count)
-						PDraw::image_cutclip(global_gfx_texture2, 100 + i * 32 + rand()%2, my + rand()%2, 61, 379, 87, 406);
+						PDraw::image_cutclip(global_gfx_texture2, 100 + i * 32 + PRandom::cosmetic_rng.randomInt(2), my + PRandom::cosmetic_rng.randomInt(2), 61, 379, 87, 406);
 					else
 						PDraw::image_cutclip(global_gfx_texture2, 100 + i * 32, my, 61, 379, 87, 406);
 				}
@@ -199,8 +200,8 @@ int ScoreScreen::Draw_ScoreCount() {
 			tmp<<apples_counted << "/"<<Game->apples_count;
 
 			if (apples_counted >= Game->apples_count){
-				PDraw::image_cutclip(global_gfx_texture2, 100 + rand()%2, my + rand()%2, 61, 379, 87, 406);
-				ShadowedText_Draw(tmp.str(), 150 + rand()%2, my + 2 + rand()%2);
+				PDraw::image_cutclip(global_gfx_texture2, 100 + PRandom::cosmetic_rng.randomInt(2), my + PRandom::cosmetic_rng.randomInt(2), 61, 379, 87, 406);
+				ShadowedText_Draw(tmp.str(), 150 + PRandom::cosmetic_rng.randomInt(2), my + 2 + PRandom::cosmetic_rng.randomInt(2));
 			}
 			else{
 				PDraw::image_cutclip(global_gfx_texture2, 100, my, 61, 379, 87, 406);
@@ -268,19 +269,19 @@ int ScoreScreen::Draw_ScoreCount() {
 
 		if (map_new_record) {
 
-			PDraw::font_write_line(fontti2,tekstit->Get_Text(PK_txt.score_screen_new_level_hiscore),100+rand()%2,my+rand()%2);
+			PDraw::font_write_line(fontti2,tekstit->Get_Text(PK_txt.score_screen_new_level_hiscore),100+PRandom::cosmetic_rng.randomInt(2),my+PRandom::cosmetic_rng.randomInt(2));
 			my += 25;
 
 		}
 		if (map_new_time_record) {
 
-			PDraw::font_write_line(fontti2,tekstit->Get_Text(PK_txt.score_screen_new_level_best_time),100+rand()%2,my+rand()%2);
+			PDraw::font_write_line(fontti2,tekstit->Get_Text(PK_txt.score_screen_new_level_best_time),100+PRandom::cosmetic_rng.randomInt(2),my+PRandom::cosmetic_rng.randomInt(2));
 			my += 25;
 
 		}
 		if (episode_new_record) {
 
-			PDraw::font_write_line(fontti2,tekstit->Get_Text(PK_txt.score_screen_new_episode_hiscore),100+rand()%2,my+rand()%2);
+			PDraw::font_write_line(fontti2,tekstit->Get_Text(PK_txt.score_screen_new_episode_hiscore),100+PRandom::cosmetic_rng.randomInt(2),my+PRandom::cosmetic_rng.randomInt(2));
 			my += 25;
 
 		}

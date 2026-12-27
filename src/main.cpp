@@ -11,6 +11,7 @@
 //#########################
 #include "engine/Piste.hpp"
 #include "engine/PFilesystem.hpp"
+#include "engine/PRandom.hpp"
 #include "version.hpp"
 
 #include "screens/screens_handler.hpp"
@@ -125,7 +126,7 @@ void pk2_main(bool _dev_mode, bool _show_fps, bool _test_level, const std::strin
 	try{
 		log_data();
 
-		srand(time(nullptr));
+		PRandom::cosmetic_rng.setSeed(PRandom::makeSeed());
 		config_txt.readFile();
 		Calculate_SinCos();
 		Settings_Open();

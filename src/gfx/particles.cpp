@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <list>
 #include <vector>
+#include "engine/PRandom.hpp"
 
 std::list<Particle> Particles;
 static bool update_done (Particle& p) { 
@@ -25,7 +26,7 @@ void Particles_Update() {
 
 void Particles_New(int type, double x, double y, double a, double b, int time, double weight, int color) {
 
-	Particles.emplace_back(type, x, y, a, b, rand()%63, time, weight, color);
+	Particles.emplace_back(type, x, y, a, b, PRandom::cosmetic_rng.randomInt(63), time, weight, color);
 
 }
 

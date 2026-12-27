@@ -790,7 +790,7 @@ void UpdateSprite(SpriteClass* sprite){
 			double a_lisays = 0.04;//0.08;
 
 			if (add_speed) {
-				if (rand()%20 == 1 && sprite->animation_index == ANIMATION_WALKING) // Draw dust
+				if (PRandom::cosmetic_rng.randomInt(20) == 1 && sprite->animation_index == ANIMATION_WALKING) // Draw dust
 					Particles_New(PARTICLE_DUST_CLOUDS,sprite->x-8,sprite_bottom-8,0.25,-0.25,40,0,0);
 
 				a_lisays += 0.09;//0.05
@@ -1024,8 +1024,8 @@ void UpdateSprite(SpriteClass* sprite){
 				sprite->jump_timer--;
 		}
 
-		if (rand()%80 == 1)
-			Particles_New(PARTICLE_SPARK,sprite->x-4,sprite->y,0,-0.5-rand()%2,rand()%30+30,0,
+		if (PRandom::cosmetic_rng.randomInt(80) == 1)
+			Particles_New(PARTICLE_SPARK,sprite->x-4,sprite->y,0,-0.5-PRandom::cosmetic_rng.randomInt(2),PRandom::cosmetic_rng.randomInt(30)+30,0,
 			sector->splash_color);
 	}
 
@@ -1304,10 +1304,10 @@ void UpdateSprite(SpriteClass* sprite){
 						//Particles_New(	PARTICLE_DUST_CLOUDS,sprite->x+rand()%5-rand()%5-10,sprite_bottom+rand()%3-rand()%3,
 						//			  0,-0.2,rand()%50+20,0,0);
 
-						if (rand()%7 == 1) {
-							Particles_New(PARTICLE_SMOKE,sprite->x+rand()%5-rand()%5-10,sprite_bottom+rand()%3-rand()%3,
+						if (PRandom::cosmetic_rng.randomInt(7) == 1) {
+							Particles_New(PARTICLE_SMOKE,sprite->x+PRandom::cosmetic_rng.randomInt(5)-PRandom::cosmetic_rng.randomInt(5)-10,sprite_bottom+PRandom::cosmetic_rng.randomInt(3)-PRandom::cosmetic_rng.randomInt(3),
 											0.3,-0.1,450,0,0);
-							Particles_New(PARTICLE_SMOKE,sprite->x+rand()%5-rand()%5-10,sprite_bottom+rand()%3-rand()%3,
+							Particles_New(PARTICLE_SMOKE,sprite->x+PRandom::cosmetic_rng.randomInt(5)-PRandom::cosmetic_rng.randomInt(5)-10,sprite_bottom+PRandom::cosmetic_rng.randomInt(3)-PRandom::cosmetic_rng.randomInt(3),
 											-0.3,-0.1,450,0,0);
 						}
 					}
@@ -1554,7 +1554,7 @@ void UpdateSprite(SpriteClass* sprite){
 	}
 
 	// Random sounds
-	if (sprite->prototype->sounds[SOUND_RANDOM] != -1 && rand()%200 == 1 && sprite->energy > 0)
+	if (sprite->prototype->sounds[SOUND_RANDOM] != -1 && PRandom::cosmetic_rng.randomInt(200) == 1 && sprite->energy > 0)
 		Play_GameSFX(sprite->prototype->sounds[SOUND_RANDOM],80,(int)sprite->x, (int)sprite->y,
 					  sprite->prototype->sound_frequency, sprite->prototype->random_sound_frequency);
 
@@ -1672,8 +1672,8 @@ void UpdateBonusSprite(SpriteClass* sprite){
 			if (sprite->b > 0)
 				sprite->b /= 2.0;
 
-			if (rand()%80 == 1)
-				Particles_New(PARTICLE_SPARK,sprite->x-4,sprite->y,0,-0.5-rand()%2,rand()%30+30,0,
+			if (PRandom::cosmetic_rng.randomInt(80) == 1)
+				Particles_New(PARTICLE_SPARK,sprite->x-4,sprite->y,0,-0.5-PRandom::cosmetic_rng.randomInt(2),PRandom::cosmetic_rng.randomInt(30)+30,0,
 				sector->splash_color);
 		}
 

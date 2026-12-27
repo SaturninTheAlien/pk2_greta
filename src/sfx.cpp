@@ -16,6 +16,7 @@
 
 #include <cmath>
 #include <sstream>
+#include "engine/PRandom.hpp"
 
 struct GameSFX {
 
@@ -176,7 +177,7 @@ void Play_GameSFX(int sound, int volume, int x, int y, int freq, bool random_fre
 	if (sound > -1 && Settings.sfx_max_volume > 0 && volume > 0) {
 
         if (random_freq)
-			freq = freq + rand()%4000 - rand()%2000;
+			freq = freq + PRandom::cosmetic_rng.randomInt(4000) - PRandom::cosmetic_rng.randomInt(2000);
 
         int pan = get_pan(x, y);
         int vol = attenuate_volume(volume, x, y);
@@ -207,7 +208,7 @@ void Play_MenuSFX(int sound, int volume){
 		if (volume < 0)
 			volume = 0;
 
-		int freq = 22050 + rand()%5000 - rand()%5000;
+		int freq = 22050 + PRandom::cosmetic_rng.randomInt(5000) - PRandom::cosmetic_rng.randomInt(5000);
 
 		int channel = PSound::play_sfx(sound, Settings.sfx_max_volume, 0, freq);
         

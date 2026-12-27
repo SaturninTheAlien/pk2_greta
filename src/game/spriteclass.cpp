@@ -18,6 +18,7 @@
 #include <cstring>
 #include <algorithm>
 #include <sstream>
+#include "engine/PRandom.hpp"
 
 std::size_t SpriteClass::ID_COUNTER=0;
 
@@ -145,8 +146,8 @@ void SpriteClass::draw(int kamera_x, int kamera_y){
 	int frame = this->Animoi();
 
 	if (prototype->vibrates){
-		x += rand()%2 - rand()%2;
-		y += rand()%2 - rand()%2;
+		x += PRandom::cosmetic_rng.randomInt(2) - PRandom::cosmetic_rng.randomInt(2);
+		y += PRandom::cosmetic_rng.randomInt(2) - PRandom::cosmetic_rng.randomInt(2);
 	}
 	
 	if (flip_x) {
@@ -217,7 +218,7 @@ void SpriteClass::HandleEffects() {
 		Effect_Points(x - 5, y - 5, prototype->width, prototype->height, prototype->color);
 
 	if (prototype->effect == EFFECT_THUNDER && prototype->charge_time > 0)
-		if (rand() % prototype->charge_time == 0){
+		if (PRandom::cosmetic_rng.randomInt(prototype->charge_time) == 0){
 			this->StartThunder();
 		}
 }
