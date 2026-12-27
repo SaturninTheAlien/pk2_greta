@@ -36,6 +36,9 @@ class GameClass {
 
 		// The player's input for the current frame; gameplay reads input only from here
 		PlayerControls controls;
+
+		// Double speed draws every other frame; sprites animate only when drawn, so the phase is game state
+		bool skipDraw = false;
 		
 		bool game_over = false;
 		bool level_clear = false;
@@ -167,6 +170,10 @@ class GameClass {
 
 		// SpriteClass::getNextId() when the level was created; sprite ids in visitState are relative to it
 		std::size_t firstSpriteId = 0;
+
+		// Touchscreen gift buttons act once per press
+		bool touchGiftWasPressed = false;
+		bool touchTabWasPressed = false;
 
 		std::vector<GameAction> pendingActions;
 

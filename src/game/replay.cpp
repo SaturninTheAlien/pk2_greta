@@ -22,7 +22,9 @@ namespace Replay {
 
 namespace {
 
-const char* const FORMAT = "PK2 replay 1";
+// Raise the version whenever GameClass::visitState changes: older recordings hold hashes of a different walk
+const char* const FORMAT_PREFIX = "PK2 replay ";
+const int FORMAT_VERSION = 2;
 
 enum class Mode {
     NONE,
@@ -137,8 +139,8 @@ u64 hashState(GameClass& game) {
 
 void writeHeader(const GameClass& game) {
     GameplaySettings s = GameplaySettings::current();
-    std::fprintf(output, "%s\nlevel %s\nseed %u\nscreen %d %d\ndouble_speed %d\ntouchscreen %d\n",
-        FORMAT, levelPath.c_str(), game.seed, s.screenWidth, s.screenHeight, s.doubleSpeed, s.touchscreen);
+    std::fprintf(output, "%s%d\nlevel %s\nseed %u\nscreen %d %d\ndouble_speed %d\ntouchscreen %d\n",
+        FORMAT_PREFIX, FORMAT_VERSION, levelPath.c_str(), game.seed, s.screenWidth, s.screenHeight, s.doubleSpeed, s.touchscreen);
 }
 
 void fail(const std::string& reason) {
@@ -171,8 +173,14 @@ bool startReplay(const std::string& path, std::string& level) {
 
     std::string line;
     std::getline(in, line);
-    if (line != FORMAT) {
+    if (line.rfind(FORMAT_PREFIX, 0) != 0) {
         std::printf("\"%s\" is not a PK2 recording\n", path.c_str());
+        return false;
+    }
+    int version = std::atoi(line.c_str() + std::char_traits<char>::length(FORMAT_PREFIX));
+    if (version != FORMAT_VERSION) {
+        std::printf("\"%s\" is a version %d recording; this build replays version %d (the recorded state differs)\n",
+            path.c_str(), version, FORMAT_VERSION);
         return false;
     }
 

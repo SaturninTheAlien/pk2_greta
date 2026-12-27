@@ -458,12 +458,10 @@ void PlayingScreen::Loop(){
 
 	Game->update(this->debug_active_sprites);
 
-	static bool skip_frame = false;
+	if (Settings.double_speed) Game->skipDraw = !Game->skipDraw;
+	else Game->skipDraw = false;
 
-	if (Settings.double_speed) skip_frame = !skip_frame;
-	else skip_frame = false;
-
-	if (!skip_frame) {
+	if (!Game->skipDraw) {
 
 		this->Draw();
 

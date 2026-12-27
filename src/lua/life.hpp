@@ -16,10 +16,15 @@
 
 #include "3rd_party/sol.hpp"
 
+class StateVisitor;
+
 namespace PK2lua{
 
 void ExposeGameOfLife(sol::table& PK2_API);
 void ClearGameOfLife();
 void UpdateGameOfLife();
+
+// The Game of Life's own state for GameClass::visitState; its cells are the sector's background tiles
+void VisitGameOfLifeState(StateVisitor& visitor);
 
 }

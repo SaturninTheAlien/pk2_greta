@@ -16,6 +16,7 @@
 #include "game/levelsector.hpp"
 #include "exceptions.hpp"
 #include "game/game.hpp"
+#include "game/state_hash.hpp"
 #include "engine/PFilesystem.hpp"
 
 #include "system.hpp"
@@ -327,6 +328,13 @@ void GameOfLife::placeRLE(const std::string& name, int x, int y, int direction){
 
 static GameOfLife* life = nullptr;
 static int life_timer = 0;
+
+void VisitGameOfLifeState(StateVisitor& v){
+	v.begin("game_of_life", 0);
+	v.integer("active", life != nullptr);
+	v.integer("speed", life != nullptr ? life->getSpeed() : 0);
+	v.integer("timer", life_timer);
+}
 
 GameOfLife* prepare_game_of_life(int sector_id, int block_cell_inactive, int block_cell_alive, int block_cell_dead){
 

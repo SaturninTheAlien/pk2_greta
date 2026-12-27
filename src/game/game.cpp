@@ -34,6 +34,7 @@
 
 
 #include "lua/pk2_lua.hpp"
+#include "lua/life.hpp"
 #include "lua/lua_game_events.hpp"
 
 #include <optional>
@@ -325,18 +326,16 @@ void GameClass::update(int &debug_active_sprites)
 
 	if(Settings.touchscreen_mode){
 
-		static bool useGiftWasPressed = false;
-		if(this->controls.touchGift && !useGiftWasPressed){
+		if(this->controls.touchGift && !this->touchGiftWasPressed){
 			this->gifts.use(this->playerSprite->level_sector->sprites, this->playerSprite);				
 		}
-		useGiftWasPressed = this->controls.touchGift;
+		this->touchGiftWasPressed = this->controls.touchGift;
 
 
-		static bool cycleGiftsWasPressed = false;
-		if(this->controls.touchTab && !cycleGiftsWasPressed){
+		if(this->controls.touchTab && !this->touchTabWasPressed){
 			this->gifts.changeOrder();
 		}
-		cycleGiftsWasPressed = this->controls.touchTab;
+		this->touchTabWasPressed = this->controls.touchTab;
 	}
 
 	if (!this->level_clear && (!this->has_time || this->timeout > 0))
@@ -645,12 +644,20 @@ void GameClass::visitState(StateVisitor& v)
 	v.integer("info_timer", this->info_timer);
 	v.text("info_text", this->info_text);
 	v.integer("last_checkpoint", relativeSpriteId(this->lastCheckpoint, this->firstSpriteId));
+	v.integer("touch_gift_was_pressed", this->touchGiftWasPressed);
+	v.integer("touch_tab_was_pressed", this->touchTabWasPressed);
+	v.integer("skip_draw", this->skipDraw);
+	// The fade decides on which frame a finished level is left
+	v.real("screen_alpha", Screen_Alpha());
+	v.integer("fading", Is_Fading());
 	v.integer("random_calls", static_cast<s64>(PRandom::gameplay_rng.getCalls()));
 
 	v.integer("gifts", this->gifts.count());
 	for (int i = 0; i < this->gifts.count(); ++i) {
 		v.text("gift", prototypeName(this->gifts.get(i)));
 	}
+
+	PK2lua::VisitGameOfLifeState(v);
 
 	for (std::size_t si = 0; si < this->level.sectors.size(); ++si) {
 		const LevelSector* sector = this->level.sectors[si];
