@@ -27,6 +27,9 @@ class GameClass {
 
 		LevelClass level;
 		std::string level_file;	
+
+		// Seed of PRandom::gameplay_rng for this level; a recording stores it so the run can be replayed
+		u32 seed = 0;
 		
 		bool game_over = false;
 		bool level_clear = false;
@@ -144,6 +147,7 @@ class GameClass {
 		}
 
 		void exposePlayerToAIs();
+		void seedGameplayRandom();
 
 		nlohmann::json toJson()const;
 		void fromJson(const nlohmann::json& j);

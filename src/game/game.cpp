@@ -28,6 +28,7 @@
 #include "engine/PDraw.hpp"
 #include "engine/PInput.hpp"
 #include "engine/PFilesystem.hpp"
+#include "engine/PRandom.hpp"
 
 
 #include "lua/pk2_lua.hpp"
@@ -48,6 +49,8 @@ GameClass *Game = nullptr;
 
 GameClass::GameClass(int idx) : spritePrototypes(Episode)
 {
+	// Before anything random happens: the proxy level choice below already rolls
+	this->seedGameplayRandom();
 
 	this->level_id = idx;
 	this->level_file = Episode->getLevelFilename(idx, true);
@@ -60,6 +63,7 @@ GameClass::GameClass(int idx) : spritePrototypes(Episode)
 
 GameClass::GameClass(std::string level_file) : spritePrototypes(Episode)
 {
+	this->seedGameplayRandom();
 
 	this->repeating = true;
 
@@ -543,6 +547,13 @@ void GameClass::startSupermodeMusic()
 	{
 		PLog::Write(PLog::ERR, "\"super.xm\" not found!");
 	}
+}
+
+void GameClass::seedGameplayRandom()
+{
+	this->seed = level_seed.has_value() ? *level_seed : PRandom::makeSeed();
+	PRandom::gameplay_rng.setSeed(this->seed);
+	PLog::Write(PLog::INFO, "PK2", "Level seed: %u", this->seed);
 }
 
 void GameClass::start()

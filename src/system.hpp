@@ -12,6 +12,7 @@
 
 #include "engine/PFile.hpp"
 #include "engine/types.hpp"
+#include <optional>
 #include <string>
 
 extern int screen_width;
@@ -38,6 +39,9 @@ extern int degree_temp;
 
 extern bool test_level;
 extern bool dev_mode;
+
+// Seed for every level started in this session (set by the replay test); a fresh random seed per level when empty
+extern std::optional<u32> level_seed;
 
 extern float fps;
 extern bool show_fps;

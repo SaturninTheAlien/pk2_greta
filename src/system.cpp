@@ -32,6 +32,8 @@ int degree_temp = 0;
 bool test_level = false;
 bool dev_mode = false;
 
+std::optional<u32> level_seed;
+
 bool show_fps = false;
 //bool speedrun_mode = false;
 
