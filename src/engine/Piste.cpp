@@ -20,6 +20,7 @@ static float avrg_fps = 0;
 
 static bool debug = false;
 static bool draw = true;
+static bool headless = false;
 
 static void wait_frame() {
 
@@ -84,7 +85,7 @@ static void logic() {
 	PInput::InputSystem::instance().updateTouch();
 
 	// Pass PDraw informations do PRender
-	if (draw) {
+	if (draw && !headless) {
 		//PGui::update();
 		void* buffer8;
 		PDraw::get_buffer_data(&buffer8);
@@ -94,7 +95,7 @@ static void logic() {
 	// Clear PDraw buffer
 	PDraw::update();
 
-	if (!PRender::is_vsync() && (desired_fps > 0) && draw)
+	if (!headless && !PRender::is_vsync() && (desired_fps > 0) && draw)
 		wait_frame();
 
 	PSound::update();
@@ -133,6 +134,11 @@ void init(int width, int height, const char* name, const char* icon, int audio_b
         SDL_INIT_HAPTIC |
         SDL_INIT_GAMEPAD;
 	
+	if (headless) {
+		SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
+		PRender::set_hidden(true);
+	}
+
 	if (!SDL_Init(flags)) {
 		PLog::Write(PLog::FATAL, "Piste", "Unable to init SDL: %s", SDL_GetError());
 		throw std::runtime_error(std::string("Unable to init SDL: ") +SDL_GetError());
@@ -229,6 +235,12 @@ int set_fps(int fps) {
 void ignore_frame() {
 
 	draw = false;
+
+}
+
+void set_headless(bool set) {
+
+	headless = set;
 
 }
 

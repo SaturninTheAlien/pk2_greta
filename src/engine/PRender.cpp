@@ -29,6 +29,7 @@ static bool screen_fill = false;
 static FRECT screen_dest = {0.f, 0.f, 1.f, 1.f};
 
 static bool vsync_set = false;
+static bool hidden = false;
 static bool fullscreen_set = false;
 
 static Renderer* renderer;
@@ -200,9 +201,15 @@ bool is_vsync() {
 	
 }
 
+void set_hidden(bool set) {
+
+	hidden = set;
+
+}
+
 void init(int width, int height, const char* name, const char* icon) {
 
-	SDL_WindowFlags window_flags = 0;
+	SDL_WindowFlags window_flags = hidden ? SDL_WINDOW_HIDDEN : 0;
 
 	PLog::Write(PLog::DEBUG, "PRender", "Initializing graphics");
 

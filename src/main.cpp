@@ -199,6 +199,7 @@ int main(int argc, char **argv) {
 	std::string filename_out;
 	std::string test_path;
 	std::string record_path;
+	bool headless = false;
 
 	int state = 0;
 	for(int i=1;i<argc;++i){
@@ -233,6 +234,7 @@ int main(int argc, char **argv) {
 				"--record FILE -> with --test, record the level (seed, controls and state of every frame) to FILE\n"
 				"--replay FILE -> replay a recording, checking that the game state matches on every frame\n"
 				"--state-log FILE -> write the whole game state of every frame to FILE (to compare two runs)\n"
+				"--headless -> with --replay, run as fast as possible without a visible window or sound\n"
 				"--data-path -> set a custom data path (saves, mapstore, etc)\n"
 				"(e.g ./pekka-kana-2 --data-path \"path/my_saves\")\n"
 				"USE \"./pekka-kana-2 --data-path PREF_PATH\" if you want to use the .local/share dir\n"
@@ -283,6 +285,9 @@ int main(int argc, char **argv) {
 
 			else if(key=="--fps"){
 				show_fps= true;
+			}
+			else if(key=="--headless"){
+				headless = true;
 			}
 			else if(key=="--record"){
 				if(value.empty()){
@@ -377,6 +382,14 @@ int main(int argc, char **argv) {
 			printf("Invalid state: %i\n", state);
 			return 2;
 		}
+	}
+
+	if(headless){
+		if(!Replay::isReplaying()){
+			printf("--headless needs --replay FILE\n");
+			return 2;
+		}
+		Piste::set_headless(true);
 	}
 
 	if(!record_path.empty()){

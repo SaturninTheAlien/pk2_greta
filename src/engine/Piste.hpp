@@ -28,6 +28,13 @@ int get_fps();
 int set_fps(int fps);
 void set_debug(bool set);
 void ignore_frame();
+
+/**
+ * @brief
+ * Run as fast as possible without showing anything: no frame limit, a hidden window, frames are
+ * drawn into the software buffer but not sent to the GPU, and no sound. Call before init().
+ */
+void set_headless(bool set);
 bool is_ready();
 
 }
