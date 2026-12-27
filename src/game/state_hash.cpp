@@ -53,7 +53,10 @@ void StateWriter::integer(const char* name, s64 value) {
 }
 
 void StateWriter::real(const char* name, double value) {
-    std::fprintf(this->file, " %s=%a", name, value);
+    // The raw bits: printf's %a spells the same double differently from one C runtime to another
+    u64 bits = 0;
+    std::memcpy(&bits, &value, sizeof(bits));
+    std::fprintf(this->file, " %s=#%016" PRIx64, name, bits);
 }
 
 void StateWriter::text(const char* name, const std::string& value) {
@@ -64,7 +67,7 @@ void StateWriter::bytes(const char* name, const u8* data, std::size_t size) {
     // Tile layers are large; their hash is enough to see which layer changed
     StateHasher hasher;
     hasher.bytes(name, data, size);
-    std::fprintf(this->file, " %s=#%016" PRIx64, name, hasher.getHash());
+    std::fprintf(this->file, " %s=hash:%016" PRIx64, name, hasher.getHash());
 }
 
 void StateWriter::begin(const char* name, s64 index) {

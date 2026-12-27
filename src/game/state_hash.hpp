@@ -51,7 +51,7 @@ private:
 /**
  * @brief
  * Writes the state as text, one group per line, for comparing two runs with a diff tool.
- * Doubles are written exactly (hexadecimal) so that last-bit differences show.
+ * Doubles are written as their raw 64 bits (#hex), identical on every platform, so last-bit differences show.
  */
 class StateWriter : public StateVisitor {
 public:
