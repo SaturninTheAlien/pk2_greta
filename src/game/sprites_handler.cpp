@@ -17,6 +17,7 @@
 #include <sstream>
 #include "system.hpp"
 #include <optional>
+#include "engine/PRandom.hpp"
 
 void SpritesHandler::clearAll(){
     for (SpriteClass* sprite : Sprites_List) {
@@ -258,7 +259,7 @@ void SpritesHandler::addDroppedBonusSprite(PrototypeClass*prototype, double x, d
 	
 	sprite->damage_timer = 35;//25
 
-	sprite->a = 3 - rand()%7;
+	sprite->a = 3 - PRandom::gameplay_rng.randomInt(7);
 }
 
 void SpritesHandler::addGiftSprite(PrototypeClass* prototype, SpriteClass* player){

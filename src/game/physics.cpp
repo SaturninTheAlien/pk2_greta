@@ -31,6 +31,7 @@
 #include "lua/lua_game_events.hpp"
 
 #include <cstring>
+#include "engine/PRandom.hpp"
 
 static double sprite_left;
 static double sprite_right;
@@ -412,14 +413,14 @@ void SpriteOnDeath(SpriteClass* sprite){
 	}
 
 	if (sprite->prototype->bonus != nullptr && sprite->prototype->bonuses_number > 0){
-		if (sprite->prototype->bonus_always || rand()%4 == 1){
+		if (sprite->prototype->bonus_always || PRandom::gameplay_rng.randomInt(4) == 1){
 
 			int bonuses_number = sprite->prototype->bonuses_number;
 			PrototypeClass* bonus = sprite->prototype->bonus;
 
 			if(bonuses_number>1){
 				for(int i=0;i<bonuses_number;++i){
-					sector->sprites.addDroppedBonusSprite(bonus, sprite->x+(10-rand()%21),sprite->y+(10-rand()%21));
+					sector->sprites.addDroppedBonusSprite(bonus, sprite->x+(10-PRandom::gameplay_rng.randomInt(21)),sprite->y+(10-PRandom::gameplay_rng.randomInt(21)));
 				}
 			}
 			else if(bonuses_number==1){
@@ -1747,7 +1748,7 @@ void UpdateBonusSprite(SpriteClass* sprite){
 
 					//Character sprite pushing a bonus
 					else if (sprite2->prototype->type != TYPE_BONUS && sprite2->can_push_bonuses ){
-						sprite->a += sprite2->a*(rand()%4);
+						sprite->a += sprite2->a*PRandom::gameplay_rng.randomInt(4);
 					}
 
 					// lis�t��n spriten painoon sit� koskettavan toisen spriten weight
@@ -1846,7 +1847,7 @@ void UpdateBonusSprite(SpriteClass* sprite){
 				}
 
 				if (sprite->b > 2)
-					sprite->b = -sprite->b/(3+rand()%2);
+					sprite->b = -sprite->b/(3+PRandom::gameplay_rng.randomInt(2));
 				else
 					sprite->b = 0;
 			}

@@ -27,6 +27,7 @@
 #include <string>
 #include <filesystem>
 #include <iostream>
+#include "engine/PRandom.hpp"
 
 namespace fs = std::filesystem;
 
@@ -56,7 +57,7 @@ std::string LevelEntry::getLevelFilename(bool proxy)const{
 		if (total_probability == 0)
 			return proxies.empty() ? this->fileName : proxies.front().filename;
 
-		int r = rand() % total_probability;
+		int r = PRandom::gameplay_rng.randomInt(static_cast<int>(total_probability));
 		for(const ProxyLevelEntry&p : proxies){
 			r-= (int)p.weight;
 			if(r<0){

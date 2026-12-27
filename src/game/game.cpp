@@ -814,7 +814,7 @@ void GameClass::selectStart(double &pos_x, double &pos_y, u32 &sector)
 	int selected_start = 0;
 	if (startSigns.size() > 1)
 	{
-		selected_start = rand() % startSigns.size();
+		selected_start = PRandom::gameplay_rng.randomInt(static_cast<int>(startSigns.size()));
 	}
 
 	if (startSigns.size() > 0)
@@ -844,7 +844,7 @@ SpriteClass *GameClass::selectTeleporter(SpriteClass *entryTelporter, PrototypeC
 	else if (teleporters.size() == 1)
 		return teleporters[0];
 	else
-		return teleporters[rand() % teleporters.size()];
+		return teleporters[PRandom::gameplay_rng.randomInt(static_cast<int>(teleporters.size()))];
 }
 
 void GameClass::teleportPlayer(double x, double y, LevelSector *sector)
@@ -1013,16 +1013,16 @@ void GameClass::updateCamera()
 
 	if (this->vibration > 0)
 	{
-		this->dcamera_x += (rand() % this->vibration - rand() % this->vibration) / 5;
-		this->dcamera_y += (rand() % this->vibration - rand() % this->vibration) / 5;
+		this->dcamera_x += (PRandom::gameplay_rng.randomInt(this->vibration) - PRandom::gameplay_rng.randomInt(this->vibration)) / 5;
+		this->dcamera_y += (PRandom::gameplay_rng.randomInt(this->vibration) - PRandom::gameplay_rng.randomInt(this->vibration)) / 5;
 
 		this->vibration--;
 	}
 
 	if (this->button_vibration > 0)
 	{
-		this->dcamera_x += (rand() % 9 - rand() % 9); // 3
-		this->dcamera_y += (rand() % 9 - rand() % 9);
+		this->dcamera_x += (PRandom::gameplay_rng.randomInt(9) - PRandom::gameplay_rng.randomInt(9)); // 3
+		this->dcamera_y += (PRandom::gameplay_rng.randomInt(9) - PRandom::gameplay_rng.randomInt(9));
 
 		this->button_vibration--;
 	}
