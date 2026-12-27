@@ -28,11 +28,12 @@ extern int default_palette;
 //extern int bg_screen;
 //extern bool mouse_hidden;
 
+// cos of 2i degrees, times 33; fixed values, see system.cpp
 extern double cos_table[360];
-extern double sin_table[360];
 
 #define cos_table(i) cos_table[((int)(i) % 360 + 360) % 360]
-#define sin_table(i) sin_table[((int)(i) % 360 + 360) % 360]
+// sin x = cos(x - 90 degrees), and 90 degrees is 45 entries
+#define sin_table(i) cos_table((int)(i) - 45)
 
 extern int degree;
 extern int degree_temp;
@@ -60,7 +61,6 @@ void Update_Colors();
 
 void StartLightningEffect();
 
-void Calculate_SinCos();
 
 //int Clicked();
 

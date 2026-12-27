@@ -129,7 +129,6 @@ void pk2_main(bool _dev_mode, bool _show_fps, bool _test_level, const std::strin
 
 		PRandom::cosmetic_rng.setSeed(PRandom::makeSeed());
 		config_txt.readFile();
-		Calculate_SinCos();
 		Settings_Open();
 
 		if(!_test_level){
