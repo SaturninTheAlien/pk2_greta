@@ -2,6 +2,7 @@
 //Pekka Kana 2
 //Copyright (c) 2003 Janne Kivilahti
 //#########################
+#include "game/replay.hpp"
 #include "settings.hpp"
 
 #include "language.hpp"
@@ -125,6 +126,11 @@ void Settings_Open() {
 }
 
 void Settings_Save() {
+
+	// A replay runs with the recording's settings; they must not replace the player's own
+	if (Replay::isReplaying()) {
+		return;
+	}
 
 	PFile::File path(PFilesystem::GetDataPathP()/SETTINGS_FILE);
 	nlohmann::json j = Settings;

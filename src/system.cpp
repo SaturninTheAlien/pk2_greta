@@ -11,6 +11,7 @@
 #include "engine/PDraw.hpp"
 #include "engine/PRender.hpp"
 #include "settings/settings.hpp"
+#include "game/replay.hpp"
 
 #include <cmath>
 #include <string>
@@ -221,6 +222,8 @@ void Draw_Cursor(int x, int y) {
 }
 
 int Set_Screen_Size(int w, int h) {
+
+	Replay::overrideGameArea(w, h);
 
 	PDraw::set_buffer_size(w, h);
 	PRender::set_window_size(w, h);

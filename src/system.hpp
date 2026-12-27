@@ -66,4 +66,5 @@ void StartLightningEffect();
 
 void Draw_Cursor(int x, int y);
 
+int Set_Screen_Size(int w, int h);
 int Set_Screen_Mode(int mode);

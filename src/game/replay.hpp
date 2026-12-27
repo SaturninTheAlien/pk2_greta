@@ -37,6 +37,19 @@ bool isReplaying();
 
 /**
  * @brief
+ * Replaying: put the recorded gameplay settings in place of the local ones (settings file and config.txt).
+ * Called once the local settings have been read.
+ */
+void applyRecordedSettings();
+
+/**
+ * @brief
+ * Replaying: the game area is the recorded size, whatever the local filter or screen asks for.
+ */
+void overrideGameArea(int& width, int& height);
+
+/**
+ * @brief
  * From GameClass::update: the recorded controls for this frame when replaying,
  * and the controls to store when recording.
  */

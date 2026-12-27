@@ -9,6 +9,7 @@
 #include "engine/Piste.hpp"
 #include "engine/PLog.hpp"
 #include "settings/settings.hpp"
+#include "settings/config_txt.hpp"
 #include "system.hpp"
 
 #include <cinttypes>
@@ -32,32 +33,83 @@ enum class Mode {
     REPLAY
 };
 
-struct Frame {
-    PlayerControls controls;
-    u64 hash = 0;
-};
-
-// The settings that change gameplay: the screen size moves the window in which sprites are active,
-// double speed skips every other draw (sprites animate while drawn), touchscreen mode enables the touch gift buttons.
-struct GameplaySettings {
-    int screenWidth = 0;
-    int screenHeight = 0;
+/**
+ * Every setting that changes how the game plays, so that a replay depends only on the recording and not on
+ * the machine, its settings file or its config.txt:
+ * - the game area size: it places the camera and so decides which sprites are active
+ *   (the graphics filter chooses it: CRT is 640x480, the others 800x480);
+ * - double speed: every other frame is not drawn, and sprites animate only when drawn;
+ * - touchscreen mode: enables the touchscreen gift buttons;
+ * - config.txt's hardcore_mode, silent_suicide and deadLevelFinish.
+ * Replays apply the recorded values instead of the local ones.
+ */
+struct LogicalSettings {
+    int screenWidth = 800;
+    int screenHeight = 480;
     bool doubleSpeed = false;
     bool touchscreen = false;
+    bool hardcore = false;
+    bool silentSuicide = false;
+    bool deadLevelFinish = false;
 
-    static GameplaySettings current() {
-        GameplaySettings s;
+    // Recordings made before the config.txt options were recorded do not state them: keep the local ones
+    bool hasConfig = false;
+
+    static LogicalSettings current() {
+        LogicalSettings s;
         s.screenWidth = screen_width;
         s.screenHeight = screen_height;
         s.doubleSpeed = Settings.double_speed;
         s.touchscreen = Settings.touchscreen_mode;
+        s.hardcore = config_txt.hardcore_mode;
+        s.silentSuicide = config_txt.silent_suicide;
+        s.deadLevelFinish = config_txt.deadLevelFinish;
+        s.hasConfig = true;
         return s;
     }
 
-    bool operator==(const GameplaySettings& o) const {
-        return screenWidth == o.screenWidth && screenHeight == o.screenHeight &&
-            doubleSpeed == o.doubleSpeed && touchscreen == o.touchscreen;
+    // One "key value" line per setting; with previous given, only the settings that changed
+    void write(FILE* file, const LogicalSettings* previous) const {
+        if (!previous || previous->screenWidth != this->screenWidth || previous->screenHeight != this->screenHeight)
+            std::fprintf(file, "screen %d %d\n", this->screenWidth, this->screenHeight);
+        if (!previous || previous->doubleSpeed != this->doubleSpeed)
+            std::fprintf(file, "double_speed %d\n", this->doubleSpeed);
+        if (!previous || previous->touchscreen != this->touchscreen)
+            std::fprintf(file, "touchscreen %d\n", this->touchscreen);
+        if (!previous || previous->hardcore != this->hardcore)
+            std::fprintf(file, "hardcore_mode %d\n", this->hardcore);
+        if (!previous || previous->silentSuicide != this->silentSuicide)
+            std::fprintf(file, "silent_suicide %d\n", this->silentSuicide);
+        if (!previous || previous->deadLevelFinish != this->deadLevelFinish)
+            std::fprintf(file, "dead_level_finish %d\n", this->deadLevelFinish);
     }
+
+    // Returns false if key is not a setting
+    bool read(const std::string& key, std::istream& value) {
+        if (key == "screen") value >> this->screenWidth >> this->screenHeight;
+        else if (key == "double_speed") value >> this->doubleSpeed;
+        else if (key == "touchscreen") value >> this->touchscreen;
+        else if (key == "hardcore_mode") { value >> this->hardcore; this->hasConfig = true; }
+        else if (key == "silent_suicide") { value >> this->silentSuicide; this->hasConfig = true; }
+        else if (key == "dead_level_finish") { value >> this->deadLevelFinish; this->hasConfig = true; }
+        else return false;
+        return true;
+    }
+
+    bool operator!=(const LogicalSettings& o) const {
+        return screenWidth != o.screenWidth || screenHeight != o.screenHeight || doubleSpeed != o.doubleSpeed ||
+            touchscreen != o.touchscreen || hardcore != o.hardcore || silentSuicide != o.silentSuicide ||
+            deadLevelFinish != o.deadLevelFinish;
+    }
+};
+
+struct Frame {
+    PlayerControls controls;
+    u64 hash = 0;
+
+    // Settings changed during the recording take effect from this frame
+    bool settingsChange = false;
+    LogicalSettings settings;
 };
 
 Mode mode = Mode::NONE;
@@ -68,14 +120,15 @@ FILE* stateLog = nullptr;
 // Recording
 FILE* output = nullptr;
 PlayerControls frameControls;
+LogicalSettings frameSettings;
+LogicalSettings writtenSettings;
 std::size_t recordedFrames = 0;
 
 // Replaying
 std::vector<Frame> frames;
-GameplaySettings recordedSettings;
+LogicalSettings replaySettings;  // in effect at the current frame
 int recordedVersion = STATE_WALK_VERSION;
 std::size_t currentFrame = 0;
-bool settingsChecked = false;
 bool diverged = false;
 bool failed = false;
 u64 divergedHash = 0;
@@ -139,16 +192,29 @@ u64 hashState(GameClass& game) {
 }
 
 void writeHeader(const GameClass& game) {
-    GameplaySettings s = GameplaySettings::current();
-    std::fprintf(output, "%s%d\nlevel %s\nseed %u\nscreen %d %d\ndouble_speed %d\ntouchscreen %d\n",
-        FORMAT_PREFIX, STATE_WALK_VERSION, levelPath.c_str(), game.seed, s.screenWidth, s.screenHeight, s.doubleSpeed, s.touchscreen);
+    std::fprintf(output, "%s%d\nlevel %s\nseed %u\n", FORMAT_PREFIX, STATE_WALK_VERSION, levelPath.c_str(), game.seed);
+    frameSettings.write(output, nullptr);
+    writtenSettings = frameSettings;
 }
 
-void fail(const std::string& reason) {
-    failed = true;
-    PLog::Write(PLog::ERR, "Replay", "%s", reason.c_str());
-    std::printf("Replay failed: %s\n", reason.c_str());
-    Piste::stop();
+void applySettings(const LogicalSettings& s) {
+    bool resize = s.screenWidth != screen_width || s.screenHeight != screen_height;
+    replaySettings = s;
+
+    Settings.double_speed = s.doubleSpeed;
+    Settings.touchscreen_mode = s.touchscreen;
+    if (s.hasConfig) {
+        config_txt.hardcore_mode = s.hardcore;
+        config_txt.silent_suicide = s.silentSuicide;
+        config_txt.deadLevelFinish = s.deadLevelFinish;
+    }
+    else {
+        PLog::Write(PLog::WARN, "Replay", "The recording does not state the config.txt gameplay options; using the local ones");
+    }
+
+    if (resize) {
+        Set_Screen_Size(s.screenWidth, s.screenHeight);  // overrideGameArea keeps the recorded size
+    }
 }
 
 }
@@ -187,6 +253,9 @@ bool startReplay(const std::string& path, std::string& level) {
     recordedVersion = version;
 
     bool haveSeed = false;
+    // Settings lines before the first frame are the starting settings; later ones change them from the next frame
+    LogicalSettings settings;
+    bool settingsChanged = false;
     while (std::getline(in, line)) {
         if (line.rfind("F ", 0) == 0) {
             Frame frame;
@@ -194,6 +263,14 @@ bool startReplay(const std::string& path, std::string& level) {
                 std::printf("Bad frame %zu in \"%s\": %s\n", frames.size(), path.c_str(), line.c_str());
                 return false;
             }
+            if (frames.empty()) {
+                replaySettings = settings;
+            }
+            else if (settingsChanged) {
+                frame.settingsChange = true;
+                frame.settings = settings;
+            }
+            settingsChanged = false;
             frames.push_back(frame);
             continue;
         }
@@ -201,7 +278,10 @@ bool startReplay(const std::string& path, std::string& level) {
         std::istringstream fields(line);
         std::string key;
         fields >> key;
-        if (key == "level") {
+        if (settings.read(key, fields)) {
+            settingsChanged = true;
+        }
+        else if (key == "level") {
             std::getline(fields >> std::ws, level);
         }
         else if (key == "seed") {
@@ -209,15 +289,6 @@ bool startReplay(const std::string& path, std::string& level) {
             fields >> seed;
             level_seed = seed;
             haveSeed = true;
-        }
-        else if (key == "screen") {
-            fields >> recordedSettings.screenWidth >> recordedSettings.screenHeight;
-        }
-        else if (key == "double_speed") {
-            fields >> recordedSettings.doubleSpeed;
-        }
-        else if (key == "touchscreen") {
-            fields >> recordedSettings.touchscreen;
         }
     }
 
@@ -245,22 +316,37 @@ bool isReplaying() {
     return mode == Mode::REPLAY;
 }
 
-PlayerControls nextControls() {
-    if (!settingsChecked) {
-        settingsChecked = true;
-        if (!(GameplaySettings::current() == recordedSettings)) {
-            fail("the screen size, double speed or touchscreen setting differs from the recording's");
-        }
+void applyRecordedSettings() {
+    if (mode != Mode::REPLAY) {
+        return;
     }
+    // Before the window and the game area exist: Set_Screen_Size will pick the size up through overrideGameArea
+    screen_width = replaySettings.screenWidth;
+    screen_height = replaySettings.screenHeight;
+    applySettings(replaySettings);
+}
 
+void overrideGameArea(int& width, int& height) {
+    if (mode == Mode::REPLAY) {
+        width = replaySettings.screenWidth;
+        height = replaySettings.screenHeight;
+    }
+}
+
+PlayerControls nextControls() {
     if (currentFrame < frames.size()) {
-        return frames[currentFrame].controls;
+        const Frame& frame = frames[currentFrame];
+        if (frame.settingsChange) {
+            applySettings(frame.settings);
+        }
+        return frame.controls;
     }
     return PlayerControls();
 }
 
 void recordControls(const PlayerControls& controls) {
     frameControls = controls;
+    frameSettings = LogicalSettings::current();
 }
 
 void endFrame(GameClass& game) {
@@ -280,6 +366,10 @@ void endFrame(GameClass& game) {
     if (mode == Mode::RECORD) {
         if (recordedFrames == 0) {
             writeHeader(game);
+        }
+        else if (frameSettings != writtenSettings) {
+            frameSettings.write(output, &writtenSettings);
+            writtenSettings = frameSettings;
         }
         std::fprintf(output, "F %s %016" PRIx64 "\n", encodeControls(frameControls).c_str(), hash);
         // A session that is killed instead of closed keeps every frame up to then
