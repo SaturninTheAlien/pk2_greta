@@ -29,6 +29,7 @@
 #include "engine/PInput.hpp"
 #include "engine/PFilesystem.hpp"
 #include "engine/PRandom.hpp"
+#include "game/state_hash.hpp"
 
 
 #include "lua/pk2_lua.hpp"
@@ -587,6 +588,132 @@ void GameClass::seedGameplayRandom()
 	this->seed = level_seed.has_value() ? *level_seed : PRandom::makeSeed();
 	PRandom::gameplay_rng.setSeed(this->seed);
 	PLog::Write(PLog::INFO, "PK2", "Level seed: %u", this->seed);
+
+	this->firstSpriteId = SpriteClass::getNextId();
+}
+
+static s64 relativeSpriteId(const SpriteClass* sprite, std::size_t firstId)
+{
+	return sprite == nullptr ? -1 : static_cast<s64>(sprite->id) - static_cast<s64>(firstId);
+}
+
+static std::string prototypeName(const PrototypeClass* prototype)
+{
+	return prototype == nullptr ? std::string() : prototype->filename;
+}
+
+void GameClass::visitState(StateVisitor& v)
+{
+	v.begin("game", 0);
+	v.integer("game_over", this->game_over);
+	v.integer("level_clear", this->level_clear);
+	v.integer("exit_timer", this->exit_timer);
+	v.integer("timeout", this->timeout);
+	v.integer("frame_count", static_cast<s64>(this->frame_count));
+	v.integer("tiles_animation_counter", this->tiles_animation_counter);
+	v.integer("degree", degree);
+	v.integer("button1", this->button1);
+	v.integer("button2", this->button2);
+	v.integer("button3", this->button3);
+	v.integer("score", this->score);
+	v.integer("score_increment", this->score_increment);
+	v.integer("apples_count", this->apples_count);
+	v.integer("apples_got", this->apples_got);
+	v.integer("keys", this->keys);
+	v.integer("enemies", this->enemies);
+	v.integer("paused", this->paused);
+	v.integer("change_skulls", this->change_skulls);
+	v.integer("event1", this->event1);
+	v.integer("event2", this->event2);
+	v.integer("gift_cooldown", this->giftCooldown);
+	v.integer("camera_x", this->camera_x);
+	v.integer("camera_y", this->camera_y);
+	v.real("dcamera_x", this->dcamera_x);
+	v.real("dcamera_y", this->dcamera_y);
+	v.real("dcamera_a", this->dcamera_a);
+	v.real("dcamera_b", this->dcamera_b);
+	v.integer("vibration", this->vibration);
+	v.integer("button_vibration", this->button_vibration);
+	v.integer("info_timer", this->info_timer);
+	v.text("info_text", this->info_text);
+	v.integer("last_checkpoint", relativeSpriteId(this->lastCheckpoint, this->firstSpriteId));
+	v.integer("random_calls", static_cast<s64>(PRandom::gameplay_rng.getCalls()));
+
+	v.integer("gifts", this->gifts.count());
+	for (int i = 0; i < this->gifts.count(); ++i) {
+		v.text("gift", prototypeName(this->gifts.get(i)));
+	}
+
+	for (std::size_t si = 0; si < this->level.sectors.size(); ++si) {
+		const LevelSector* sector = this->level.sectors[si];
+
+		v.begin("sector", static_cast<s64>(si));
+		v.bytes("background_tiles", sector->background_tiles, sector->size());
+		v.bytes("foreground_tiles", sector->foreground_tiles, sector->size());
+		v.bytes("sprite_tiles", sector->sprite_tiles, sector->size());
+
+		// In list order: the update order is part of the state
+		for (const SpriteClass* s : sector->sprites.Sprites_List) {
+			v.begin("sprite", relativeSpriteId(s, this->firstSpriteId));
+			v.text("prototype", prototypeName(s->prototype));
+			v.integer("player_c", s->player_c);
+			v.integer("active", s->active);
+			v.integer("removed", s->removed);
+			v.real("orig_x", s->orig_x);
+			v.real("orig_y", s->orig_y);
+			v.real("x", s->x);
+			v.real("y", s->y);
+			v.real("a", s->a);
+			v.real("b", s->b);
+			v.integer("flip_x", s->flip_x);
+			v.integer("flip_y", s->flip_y);
+			v.integer("jump_timer", s->jump_timer);
+			v.integer("can_move_up", s->can_move_up);
+			v.integer("can_move_down", s->can_move_down);
+			v.integer("can_move_right", s->can_move_right);
+			v.integer("can_move_left", s->can_move_left);
+			v.integer("edge_on_the_left", s->edge_on_the_left);
+			v.integer("edge_on_the_right", s->edge_on_the_right);
+			v.integer("energy", s->energy);
+			v.integer("parent", relativeSpriteId(s->parent_sprite, this->firstSpriteId));
+			v.integer("target", relativeSpriteId(s->target_sprite, this->firstSpriteId));
+			v.real("weight", s->weight);
+			v.real("weight_button", s->weight_button);
+			v.integer("crouched", s->crouched);
+			v.integer("damage_timer", s->damage_timer);
+			v.integer("invisible_timer", s->invisible_timer);
+			v.integer("super_mode_timer", s->super_mode_timer);
+			v.integer("charging_timer", s->charging_timer);
+			v.integer("attack1_timer", s->attack1_timer);
+			v.integer("attack2_timer", s->attack2_timer);
+			v.integer("in_water", s->in_water);
+			v.integer("swimming", s->swimming);
+			v.integer("max_speed_available", s->max_speed_available);
+			v.integer("hidden", s->hidden);
+			v.real("initial_weight", s->initial_weight);
+			v.integer("damage_taken", s->damage_taken);
+			v.integer("damage_taken_type", s->damage_taken_type);
+			v.integer("enemy", s->enemy);
+			v.text("ammo1", prototypeName(s->ammo1));
+			v.text("ammo2", prototypeName(s->ammo2));
+			v.integer("seen_player_x", s->seen_player_x);
+			v.integer("seen_player_y", s->seen_player_y);
+			v.integer("action_timer", s->action_timer);
+			v.integer("animation_index", s->animation_index);
+			v.integer("current_sequence", s->current_sequence);
+			v.integer("frame_timer", s->frame_timer);
+			v.integer("mutation_timer", s->mutation_timer);
+			v.integer("respawn_timer", s->respawn_timer);
+			v.integer("current_command", static_cast<s64>(s->current_command));
+			v.integer("command_timer", s->command_timer);
+			v.integer("self_destruction", s->self_destruction);
+			v.integer("initial_update", s->initial_update);
+			v.integer("legacy_indestructible_ammo", s->legacy_indestructible_ammo);
+			v.integer("can_collect_bonuses", s->can_collect_bonuses);
+			v.integer("can_push_bonuses", s->can_push_bonuses);
+			v.integer("original", s->original);
+		}
+	}
 }
 
 void GameClass::start()

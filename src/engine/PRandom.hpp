@@ -28,6 +28,12 @@ public:
 
     /**
      * @brief
+     * Numbers drawn since the last setSeed(). Two runs that drew a different count have diverged.
+     */
+    u64 getCalls() const;
+
+    /**
+     * @brief
      * Uniform in [0, 2^32).
      */
     u32 next();
@@ -48,6 +54,7 @@ public:
 private:
     std::mt19937 engine;
     u32 seed = 0;
+    u64 calls = 0;
 };
 
 /**

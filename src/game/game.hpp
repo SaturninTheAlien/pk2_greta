@@ -20,6 +20,8 @@ namespace sol{
 	class state;
 }
 
+class StateVisitor;
+
 class GameClass {
 
 	public:
@@ -97,6 +99,15 @@ class GameClass {
 
 		void update(int& debug_active_sprites);
 
+		/**
+		 * @brief
+		 * Passes every value that makes up the game state to the visitor, in a fixed order.
+		 * Two runs are in the same state when every value is bit for bit the same.
+		 * Pointers are replaced by ids relative to the level and by prototype file names,
+		 * so the walk does not depend on where things are in memory.
+		 */
+		void visitState(StateVisitor& visitor);
+
 		void start();
 		void finish();
 
@@ -153,6 +164,9 @@ class GameClass {
 		void exposePlayerToAIs();
 		void seedGameplayRandom();
 		void applyAction(GameAction action);
+
+		// SpriteClass::getNextId() when the level was created; sprite ids in visitState are relative to it
+		std::size_t firstSpriteId = 0;
 
 		std::vector<GameAction> pendingActions;
 
