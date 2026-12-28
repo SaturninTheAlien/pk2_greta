@@ -477,6 +477,12 @@ void PlayingScreen::Loop(){
 
 	}
 
+	// A replay runs through a pause at full speed instead of making the viewer sit through it. The frame is still
+	// drawn, because drawing also updates background sprites; only showing it and waiting for the next one are skipped.
+	if (Game->paused && Replay::isReplaying()) {
+		Piste::ignore_frame();
+	}
+
 	Replay::endFrame(*Game);
 	
 	if (Game->exit_timer == 1 && !Is_Fading()) {
