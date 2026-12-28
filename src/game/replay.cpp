@@ -133,6 +133,14 @@ bool diverged = false;
 bool failed = false;
 u64 divergedHash = 0;
 
+// Lua's table order and maths functions differ between runs and platforms, so a level with scripts may diverge
+bool luaChecked = false;
+bool luaScripts = false;
+
+const char* luaNote() {
+    return luaScripts ? " (the level runs Lua scripts)" : "";
+}
+
 std::string encodeControls(const PlayerControls& c) {
     char buffer[160];
     std::snprintf(buffer, sizeof(buffer), "%d%d%d%d%d%d%d %d %d%d%d%d%d%d %a %a ",
@@ -354,6 +362,15 @@ void endFrame(GameClass& game) {
         return;
     }
 
+    if (mode != Mode::NONE && !luaChecked) {
+        luaChecked = true;
+        luaScripts = game.lua != nullptr;
+        if (luaScripts) {
+            std::printf("This level runs Lua scripts, which are not deterministic: replays of it may diverge\n");
+            PLog::Write(PLog::WARN, "Replay", "This level runs Lua scripts, which are not deterministic: replays of it may diverge");
+        }
+    }
+
     u64 hash = hashState(game);
 
     if (stateLog != nullptr) {
@@ -400,8 +417,8 @@ int finish() {
     if (mode == Mode::RECORD) {
         std::fclose(output);
         output = nullptr;
-        PLog::Write(PLog::INFO, "Replay", "Recorded %zu frames to %s", recordedFrames, filePath.c_str());
-        std::printf("Recorded %zu frames to %s\n", recordedFrames, filePath.c_str());
+        PLog::Write(PLog::INFO, "Replay", "Recorded %zu frames to %s%s", recordedFrames, filePath.c_str(), luaNote());
+        std::printf("Recorded %zu frames to %s%s\n", recordedFrames, filePath.c_str(), luaNote());
         return 0;
     }
 
@@ -414,20 +431,20 @@ int finish() {
     }
 
     if (diverged) {
-        std::printf("Replay diverged at frame %zu of %zu: state hash %016" PRIx64 ", recorded %016" PRIx64 "\n",
-            currentFrame, frames.size(), divergedHash, frames[currentFrame].hash);
-        PLog::Write(PLog::ERR, "Replay", "Diverged at frame %zu", currentFrame);
+        std::printf("Replay diverged at frame %zu of %zu: state hash %016" PRIx64 ", recorded %016" PRIx64 "%s\n",
+            currentFrame, frames.size(), divergedHash, frames[currentFrame].hash, luaNote());
+        PLog::Write(PLog::ERR, "Replay", "Diverged at frame %zu of %zu%s", currentFrame, frames.size(), luaNote());
         return 1;
     }
 
     if (currentFrame < frames.size()) {
-        std::printf("Replay ended at frame %zu, the recording has %zu frames\n", currentFrame, frames.size());
-        PLog::Write(PLog::ERR, "Replay", "Ended at frame %zu of %zu", currentFrame, frames.size());
+        std::printf("Replay ended at frame %zu, the recording has %zu frames%s\n", currentFrame, frames.size(), luaNote());
+        PLog::Write(PLog::ERR, "Replay", "Ended at frame %zu of %zu%s", currentFrame, frames.size(), luaNote());
         return 1;
     }
 
-    std::printf("Replay matched all %zu frames\n", frames.size());
-    PLog::Write(PLog::INFO, "Replay", "Matched all %zu frames", frames.size());
+    std::printf("Replay matched all %zu frames%s\n", frames.size(), luaNote());
+    PLog::Write(PLog::INFO, "Replay", "Matched all %zu frames%s", frames.size(), luaNote());
     return 0;
 }
 
