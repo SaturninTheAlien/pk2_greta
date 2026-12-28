@@ -483,7 +483,11 @@ void PlayingScreen::Loop(){
 		Piste::ignore_frame();
 	}
 
-	Replay::endFrame(*Game);
+	// Frames after Esc only fade the screen out on the way to quitting; quitting is not a recorded input, so they
+	// are neither recorded nor checked.
+	if (!closing_game) {
+		Replay::endFrame(*Game);
+	}
 	
 	if (Game->exit_timer == 1 && !Is_Fading()) {
 		if (Game->level_clear) {
