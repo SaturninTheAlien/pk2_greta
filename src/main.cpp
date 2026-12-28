@@ -78,6 +78,9 @@ static void start_test(const char* arg) {
 
 }
 
+// The replay result, decided in quit() while the log is still open
+static int replay_result = 0;
+
 static void quit() {
 
 	PSound::stop_music();
@@ -96,6 +99,8 @@ static void quit() {
 		delete tekstit;
 		tekstit = nullptr;
 	}
+
+	replay_result = Replay::finish();
 
 	Piste::terminate();
 	PLog::Write(PLog::DEBUG, "PK2", "Terminated");
@@ -404,7 +409,7 @@ int main(int argc, char **argv) {
 
 	pk2_init();
     pk2_main(dev_mode, show_fps, test_level, test_path);
-	return Replay::finish();
+	return replay_result;
 
 	}catch(const std::exception& e){
 		printf("%s\n", e.what());
