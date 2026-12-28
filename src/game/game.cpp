@@ -344,7 +344,11 @@ void GameClass::update(int &debug_active_sprites)
 		this->tiles_animation_counter = 1 + this->tiles_animation_counter % 34;
 	}
 
-	this->updateCamera();
+	// A paused game keeps its camera still: the camera decides which sprites are awake, and shaking it rolls the
+	// gameplay generator, so a moving camera would let the length of a pause change the game.
+	if (!this->paused){
+		this->updateCamera();
+	}
 	Update_GameSFX();
 
 	/***
