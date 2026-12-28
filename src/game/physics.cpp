@@ -1933,7 +1933,9 @@ void UpdateBonusSprite(SpriteClass* sprite){
 	sprite->initial_update = false;
 }
 
-void UpdateBackgroundSprite(SpriteClass* sprite, double &yl){
+// Called while drawing, so also while the game is paused: then only the sprite's placement is worked out, and its
+// logic (AI, timers, self-destruction) waits like that of every other sprite.
+void UpdateBackgroundSprite(SpriteClass* sprite, double &yl, bool gamePaused){
 	
 	for(const SpriteAI::AI_Class& ai: sprite->prototype->AI_f){
 		if(!ai.apply_to_backgrounds)continue;
@@ -1953,12 +1955,15 @@ void UpdateBackgroundSprite(SpriteClass* sprite, double &yl){
 					break;
 				}
 			}
-			else{
+			else if(!gamePaused){
 				ai.func(sprite);
 			}
 		}
 	}
 	
+	if (gamePaused)
+		return;
+
 	if (sprite->attack1_timer > 0) // for BG teleporters
 		sprite->attack1_timer--;
 

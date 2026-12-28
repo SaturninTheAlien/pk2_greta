@@ -391,7 +391,7 @@ void SpritesHandler::drawBGsprites(int camera_x, int camera_y, bool gamePaused, 
 
 		}
 
-		UpdateBackgroundSprite(sprite, yl);
+		UpdateBackgroundSprite(sprite, yl, gamePaused);
 
 		sprite->x = orig_x-xl;
 		sprite->y = orig_y-yl;
@@ -436,7 +436,7 @@ void SpritesHandler::drawFGsprites(int camera_x, int camera_y, bool gamePaused, 
 
 		}
 
-		UpdateBackgroundSprite(sprite, yl);
+		UpdateBackgroundSprite(sprite, yl, gamePaused);
 
 		sprite->x = orig_x-xl;
 		sprite->y = orig_y-yl;
