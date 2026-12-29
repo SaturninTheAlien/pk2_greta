@@ -70,6 +70,15 @@ static void start_test(const char* arg) {
 	episode.name = path.parent_path().string();
 	episode.is_zip = false;
 
+	// An episode found only in a mapstore zip is tested from the zip
+	Search_Episodes();
+	for (const episode_entry& entry : episodes) {
+		if (entry.name == episode.name) {
+			episode = entry;
+			if (!entry.is_zip) break;  // a folder of the same name wins
+		}
+	}
+
 	Episode = new EpisodeClass("test", episode);
 
 	Game = new GameClass(path.filename().string());
