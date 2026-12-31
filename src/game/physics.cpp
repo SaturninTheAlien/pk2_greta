@@ -31,6 +31,7 @@
 #include "lua/lua_game_events.hpp"
 
 #include <cstring>
+#include "engine/PRandom.hpp"
 
 static double sprite_left;
 static double sprite_right;
@@ -412,14 +413,17 @@ void SpriteOnDeath(SpriteClass* sprite){
 	}
 
 	if (sprite->prototype->bonus != nullptr && sprite->prototype->bonuses_number > 0){
-		if (sprite->prototype->bonus_always || rand()%4 == 1){
+		if (sprite->prototype->bonus_always || PRandom::gameplay_rng.randomInt(4) == 1){
 
 			int bonuses_number = sprite->prototype->bonuses_number;
 			PrototypeClass* bonus = sprite->prototype->bonus;
 
 			if(bonuses_number>1){
 				for(int i=0;i<bonuses_number;++i){
-					sector->sprites.addDroppedBonusSprite(bonus, sprite->x+(10-rand()%21),sprite->y+(10-rand()%21));
+					// y first: the order GCC has always evaluated these two arguments in (right to left)
+					int offset_y = 10 - PRandom::gameplay_rng.randomInt(21);
+					int offset_x = 10 - PRandom::gameplay_rng.randomInt(21);
+					sector->sprites.addDroppedBonusSprite(bonus, sprite->x + offset_x, sprite->y + offset_y);
 				}
 			}
 			else if(bonuses_number==1){
@@ -746,13 +750,13 @@ void UpdateSprite(SpriteClass* sprite){
 
 	if (sprite->isPlayer() && sprite->energy > 0){
 
-		InputSettingsMulti input = Settings.getInput();
+		const PlayerControls& controls = Game->controls;
 
 		/* ATTACK 1 */
-		if ((input.attack1.isPressed() || TouchScreenControls.egg) && sprite->charging_timer == 0 && sprite->ammo1 != nullptr)
+		if ((controls.attack1 || controls.touchEgg) && sprite->charging_timer == 0 && sprite->ammo1 != nullptr)
 			sprite->attack1_timer = sprite->prototype->attack1_time;
 		/* ATTACK 2 */
-		else if ((input.attack2.isPressed() || TouchScreenControls.doodle) && sprite->charging_timer == 0 && sprite->ammo2 != nullptr)
+		else if ((controls.attack2 || controls.touchDoodle) && sprite->charging_timer == 0 && sprite->ammo2 != nullptr)
 				sprite->attack2_timer = sprite->prototype->attack2_time;
 		
 		if(sprite->player_c==1){
@@ -761,35 +765,35 @@ void UpdateSprite(SpriteClass* sprite){
 			sprite->crouched = false;
 
 
-			bool axis_couch = Settings.getJoystickAxis(1) > 0.5;
-			if ((input.down.isPressed() || TouchScreenControls.down || axis_couch) && !sprite->can_move_down) {
+			bool axis_couch = controls.axisY > 0.5;
+			if ((controls.down || controls.touchDown || axis_couch) && !sprite->can_move_down) {
 				sprite->crouched = true;
 				sprite_upper += sprite_height/1.5;
 			}
 
 			/* SLOW WALK */
-			if ( input.walk_slow.isPressed() || TouchScreenControls.pad_button == 1 || TouchScreenControls.pad_button == 3)
+			if ( controls.walkSlow || controls.touchPad == 1 || controls.touchPad == 3)
 				add_speed = false;
 
 			/* NAVIGATING*/
 
-			int navigation = Settings.getJoystickAxis(0) * 100;;
+			int navigation = controls.axisX * 100;;
 
-			if (TouchScreenControls.pad_button == 0 || TouchScreenControls.pad_button == 1)
+			if (controls.touchPad == 0 || controls.touchPad == 1)
 				navigation = -100;
-			else if (TouchScreenControls.pad_button == 3 || TouchScreenControls.pad_button == 4)
+			else if (controls.touchPad == 3 || controls.touchPad == 4)
 				navigation = 100;
 
-			if (input.right.isPressed())
+			if (controls.right)
 				navigation = 100;
 			
-			if (input.left.isPressed())
+			if (controls.left)
 				navigation = -100;
 
 			double a_lisays = 0.04;//0.08;
 
 			if (add_speed) {
-				if (rand()%20 == 1 && sprite->animation_index == ANIMATION_WALKING) // Draw dust
+				if (PRandom::cosmetic_rng.randomInt(20) == 1 && sprite->animation_index == ANIMATION_WALKING) // Draw dust
 					Particles_New(PARTICLE_DUST_CLOUDS,sprite->x-8,sprite_bottom-8,0.25,-0.25,40,0,0);
 
 				a_lisays += 0.09;//0.05
@@ -817,7 +821,7 @@ void UpdateSprite(SpriteClass* sprite){
 		if(sprite->player_c < 3){
 			/* JUMPING */
 			if (sprite->prototype->weight > 0 && !sprite->swimming) {
-				if (input.up.isPressed() || TouchScreenControls.up) {
+				if (controls.up || controls.touchUp) {
 					if (!sprite->crouched) {
 						if (sprite->jump_timer == 0)
 							Play_GameSFX(Episode->sfx.jump_sound, 100, (int)sprite->x, (int)sprite->y,
@@ -832,8 +836,8 @@ void UpdateSprite(SpriteClass* sprite){
 				}
 
 				/* dripping quietly down */
-				bool axis_up = Settings.getJoystickAxis(1) < -0.5;
-				if ((input.up.isPressed() || TouchScreenControls.up || axis_up) && sprite->jump_timer >= 150/*90+20*/ &&
+				bool axis_up = controls.axisY < -0.5;
+				if ((controls.up || controls.touchUp || axis_up) && sprite->jump_timer >= 150/*90+20*/ &&
 					sprite->prototype->can_glide)
 					gliding = true;
 			}
@@ -844,10 +848,10 @@ void UpdateSprite(SpriteClass* sprite){
 				if (sprite->max_speed_available)
 					speed *= max_speed;
 
-				if (input.up.isPressed() || TouchScreenControls.up || Settings.getJoystickAxis(1) < -0.5)
+				if (controls.up || controls.touchUp || controls.axisY < -0.5)
 					sprite->b -= speed;
 
-				if (input.down.isPressed() || TouchScreenControls.down || Settings.getJoystickAxis(1) > 0.5)
+				if (controls.down || controls.touchDown || controls.axisY > 0.5)
 					sprite->b += speed;
 
 				sprite->jump_timer = 0;
@@ -1023,8 +1027,8 @@ void UpdateSprite(SpriteClass* sprite){
 				sprite->jump_timer--;
 		}
 
-		if (rand()%80 == 1)
-			Particles_New(PARTICLE_SPARK,sprite->x-4,sprite->y,0,-0.5-rand()%2,rand()%30+30,0,
+		if (PRandom::cosmetic_rng.randomInt(80) == 1)
+			Particles_New(PARTICLE_SPARK,sprite->x-4,sprite->y,0,-0.5-PRandom::cosmetic_rng.randomInt(2),PRandom::cosmetic_rng.randomInt(30)+30,0,
 			sector->splash_color);
 	}
 
@@ -1303,10 +1307,10 @@ void UpdateSprite(SpriteClass* sprite){
 						//Particles_New(	PARTICLE_DUST_CLOUDS,sprite->x+rand()%5-rand()%5-10,sprite_bottom+rand()%3-rand()%3,
 						//			  0,-0.2,rand()%50+20,0,0);
 
-						if (rand()%7 == 1) {
-							Particles_New(PARTICLE_SMOKE,sprite->x+rand()%5-rand()%5-10,sprite_bottom+rand()%3-rand()%3,
+						if (PRandom::cosmetic_rng.randomInt(7) == 1) {
+							Particles_New(PARTICLE_SMOKE,sprite->x+PRandom::cosmetic_rng.randomInt(5)-PRandom::cosmetic_rng.randomInt(5)-10,sprite_bottom+PRandom::cosmetic_rng.randomInt(3)-PRandom::cosmetic_rng.randomInt(3),
 											0.3,-0.1,450,0,0);
-							Particles_New(PARTICLE_SMOKE,sprite->x+rand()%5-rand()%5-10,sprite_bottom+rand()%3-rand()%3,
+							Particles_New(PARTICLE_SMOKE,sprite->x+PRandom::cosmetic_rng.randomInt(5)-PRandom::cosmetic_rng.randomInt(5)-10,sprite_bottom+PRandom::cosmetic_rng.randomInt(3)-PRandom::cosmetic_rng.randomInt(3),
 											-0.3,-0.1,450,0,0);
 						}
 					}
@@ -1553,7 +1557,7 @@ void UpdateSprite(SpriteClass* sprite){
 	}
 
 	// Random sounds
-	if (sprite->prototype->sounds[SOUND_RANDOM] != -1 && rand()%200 == 1 && sprite->energy > 0)
+	if (sprite->prototype->sounds[SOUND_RANDOM] != -1 && PRandom::cosmetic_rng.randomInt(200) == 1 && sprite->energy > 0)
 		Play_GameSFX(sprite->prototype->sounds[SOUND_RANDOM],80,(int)sprite->x, (int)sprite->y,
 					  sprite->prototype->sound_frequency, sprite->prototype->random_sound_frequency);
 
@@ -1671,8 +1675,8 @@ void UpdateBonusSprite(SpriteClass* sprite){
 			if (sprite->b > 0)
 				sprite->b /= 2.0;
 
-			if (rand()%80 == 1)
-				Particles_New(PARTICLE_SPARK,sprite->x-4,sprite->y,0,-0.5-rand()%2,rand()%30+30,0,
+			if (PRandom::cosmetic_rng.randomInt(80) == 1)
+				Particles_New(PARTICLE_SPARK,sprite->x-4,sprite->y,0,-0.5-PRandom::cosmetic_rng.randomInt(2),PRandom::cosmetic_rng.randomInt(30)+30,0,
 				sector->splash_color);
 		}
 
@@ -1747,7 +1751,7 @@ void UpdateBonusSprite(SpriteClass* sprite){
 
 					//Character sprite pushing a bonus
 					else if (sprite2->prototype->type != TYPE_BONUS && sprite2->can_push_bonuses ){
-						sprite->a += sprite2->a*(rand()%4);
+						sprite->a += sprite2->a*PRandom::gameplay_rng.randomInt(4);
 					}
 
 					// lis�t��n spriten painoon sit� koskettavan toisen spriten weight
@@ -1846,7 +1850,7 @@ void UpdateBonusSprite(SpriteClass* sprite){
 				}
 
 				if (sprite->b > 2)
-					sprite->b = -sprite->b/(3+rand()%2);
+					sprite->b = -sprite->b/(3+PRandom::gameplay_rng.randomInt(2));
 				else
 					sprite->b = 0;
 			}
@@ -1929,7 +1933,9 @@ void UpdateBonusSprite(SpriteClass* sprite){
 	sprite->initial_update = false;
 }
 
-void UpdateBackgroundSprite(SpriteClass* sprite, double &yl){
+// Called while drawing, so also while the game is paused: then only the sprite's placement is worked out, and its
+// logic (AI, timers, self-destruction) waits like that of every other sprite.
+void UpdateBackgroundSprite(SpriteClass* sprite, double &yl, bool gamePaused){
 	
 	for(const SpriteAI::AI_Class& ai: sprite->prototype->AI_f){
 		if(!ai.apply_to_backgrounds)continue;
@@ -1949,12 +1955,15 @@ void UpdateBackgroundSprite(SpriteClass* sprite, double &yl){
 					break;
 				}
 			}
-			else{
+			else if(!gamePaused){
 				ai.func(sprite);
 			}
 		}
 	}
 	
+	if (gamePaused)
+		return;
+
 	if (sprite->attack1_timer > 0) // for BG teleporters
 		sprite->attack1_timer--;
 

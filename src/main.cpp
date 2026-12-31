@@ -11,6 +11,8 @@
 //#########################
 #include "engine/Piste.hpp"
 #include "engine/PFilesystem.hpp"
+#include "engine/PRandom.hpp"
+#include "game/replay.hpp"
 #include "version.hpp"
 
 #include "screens/screens_handler.hpp"
@@ -68,6 +70,15 @@ static void start_test(const char* arg) {
 	episode.name = path.parent_path().string();
 	episode.is_zip = false;
 
+	// An episode found only in a mapstore zip is tested from the zip
+	Search_Episodes();
+	for (const episode_entry& entry : episodes) {
+		if (entry.name == episode.name) {
+			episode = entry;
+			if (!entry.is_zip) break;  // a folder of the same name wins
+		}
+	}
+
 	Episode = new EpisodeClass("test", episode);
 
 	Game = new GameClass(path.filename().string());
@@ -75,6 +86,9 @@ static void start_test(const char* arg) {
 	PLog::Write(PLog::DEBUG, "PK2", "Testing episode '%s' level '%s'", episode.name.c_str(), Game->level_file.c_str());
 
 }
+
+// The replay result, decided in quit() while the log is still open
+static int replay_result = 0;
 
 static void quit() {
 
@@ -94,6 +108,8 @@ static void quit() {
 		delete tekstit;
 		tekstit = nullptr;
 	}
+
+	replay_result = Replay::finish();
 
 	Piste::terminate();
 	PLog::Write(PLog::DEBUG, "PK2", "Terminated");
@@ -125,10 +141,10 @@ void pk2_main(bool _dev_mode, bool _show_fps, bool _test_level, const std::strin
 	try{
 		log_data();
 
-		srand(time(nullptr));
+		PRandom::cosmetic_rng.setSeed(PRandom::makeSeed());
 		config_txt.readFile();
-		Calculate_SinCos();
 		Settings_Open();
+		Replay::applyRecordedSettings();
 
 		if(!_test_level){
 			Search_Episodes();
@@ -196,6 +212,8 @@ int main(int argc, char **argv) {
 	std::string filename_in;
 	std::string filename_out;
 	std::string test_path;
+	std::string record_path;
+	bool headless = false;
 
 	int state = 0;
 	for(int i=1;i<argc;++i){
@@ -227,6 +245,10 @@ int main(int argc, char **argv) {
 				"--assets-path -> set a custom assets path (default sprites, rooster islands and so on)\n"
 				"(e.g ./pekka-kana-2 --assets-path \"path/my_pk2assets\")\n"
 
+				"--record FILE -> with --test, record the level (seed, controls and state of every frame) to FILE\n"
+				"--replay FILE -> replay a recording, checking that the game state matches on every frame\n"
+				"--state-log FILE -> write the whole game state of every frame to FILE (to compare two runs)\n"
+				"--headless -> with --replay, run as fast as possible without a visible window or sound\n"
 				"--data-path -> set a custom data path (saves, mapstore, etc)\n"
 				"(e.g ./pekka-kana-2 --data-path \"path/my_saves\")\n"
 				"USE \"./pekka-kana-2 --data-path PREF_PATH\" if you want to use the .local/share dir\n"
@@ -278,6 +300,36 @@ int main(int argc, char **argv) {
 			else if(key=="--fps"){
 				show_fps= true;
 			}
+			else if(key=="--headless"){
+				headless = true;
+			}
+			else if(key=="--record"){
+				if(value.empty()){
+					state = 7;
+				}
+				else{
+					record_path = value;
+				}
+			}
+			else if(key=="--replay"){
+				if(value.empty()){
+					state = 8;
+				}
+				else if(!Replay::startReplay(value, test_path)){
+					return 2;
+				}
+				else{
+					test_level = true;
+				}
+			}
+			else if(key=="--state-log"){
+				if(value.empty()){
+					state = 9;
+				}
+				else if(!Replay::setStateLog(value)){
+					return 2;
+				}
+			}
 			else {
 				printf("Invalid arg \"%s\"\n", arg.c_str());
 				return 2;
@@ -320,14 +372,53 @@ int main(int argc, char **argv) {
 			state=0;
 		}
 		break;
+		case 7:{
+			record_path = arg;
+			state = 0;
+		}
+		break;
+		case 8:{
+			if(!Replay::startReplay(arg, test_path)){
+				return 2;
+			}
+			test_level = true;
+			state = 0;
+		}
+		break;
+		case 9:{
+			if(!Replay::setStateLog(arg)){
+				return 2;
+			}
+			state = 0;
+		}
+		break;
 		default:
 			printf("Invalid state: %i\n", state);
 			return 2;
 		}
 	}
 
+	if(headless){
+		if(!Replay::isReplaying()){
+			printf("--headless needs --replay FILE\n");
+			return 2;
+		}
+		Piste::set_headless(true);
+	}
+
+	if(!record_path.empty()){
+		if(!test_level){
+			printf("--record needs --test \"episode/level\"\n");
+			return 2;
+		}
+		if(!Replay::startRecording(record_path, test_path)){
+			return 2;
+		}
+	}
+
 	pk2_init();
     pk2_main(dev_mode, show_fps, test_level, test_path);
+	return replay_result;
 
 	}catch(const std::exception& e){
 		printf("%s\n", e.what());

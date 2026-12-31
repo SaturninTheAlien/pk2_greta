@@ -12,6 +12,7 @@
 
 #include "engine/PFile.hpp"
 #include "engine/types.hpp"
+#include <optional>
 #include <string>
 
 extern int screen_width;
@@ -27,17 +28,21 @@ extern int default_palette;
 //extern int bg_screen;
 //extern bool mouse_hidden;
 
+// cos of 2i degrees, times 33; fixed values, see system.cpp
 extern double cos_table[360];
-extern double sin_table[360];
 
 #define cos_table(i) cos_table[((int)(i) % 360 + 360) % 360]
-#define sin_table(i) sin_table[((int)(i) % 360 + 360) % 360]
+// sin x = cos(x - 90 degrees), and 90 degrees is 45 entries
+#define sin_table(i) cos_table((int)(i) - 45)
 
 extern int degree;
 extern int degree_temp;
 
 extern bool test_level;
 extern bool dev_mode;
+
+// Seed for every level started in this session (set by the replay test); a fresh random seed per level when empty
+extern std::optional<u32> level_seed;
 
 extern float fps;
 extern bool show_fps;
@@ -56,10 +61,10 @@ void Update_Colors();
 
 void StartLightningEffect();
 
-void Calculate_SinCos();
 
 //int Clicked();
 
 void Draw_Cursor(int x, int y);
 
+int Set_Screen_Size(int w, int h);
 int Set_Screen_Mode(int mode);

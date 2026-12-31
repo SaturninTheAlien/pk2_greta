@@ -9,6 +9,7 @@
 #include "system.hpp"
 
 #include <cstdlib>
+#include "engine/PRandom.hpp"
 
 void Effect_Circle_Star(double x, double y, u8 color) {
 
@@ -36,12 +37,12 @@ void Effect_Super(double x, double y, int w, int h) {
 	int stars = 3;
 
 	for (int i = 0; i < stars; i++) {
-		int angle = rand() % 180;
-		int px = x + rand()%w - w / 2;
-		int py = y + rand()%h - h / 2;
+		int angle = PRandom::cosmetic_rng.randomInt(180);
+		int px = x + PRandom::cosmetic_rng.randomInt(w) - w / 2;
+		int py = y + PRandom::cosmetic_rng.randomInt(h) - h / 2;
 
-		int d = 30 + rand()%40;
-		int color = colors[rand()%5];
+		int d = 30 + PRandom::cosmetic_rng.randomInt(40);
+		int color = colors[PRandom::cosmetic_rng.randomInt(5)];
 
 		Particles_New(PARTICLE_STAR, px, py, sin_table(angle)/d, cos_table(angle)/d, time, weight, color);
 	}
@@ -58,13 +59,13 @@ void Effect_Points(double x, double y, int w, int h, u8 color) {
 	int points = 1 + (w * h) / 500;
 
 	for (int i = 0; i < points; i++) {
-		int angle = rand() % 180;
-		int px = x + rand()%w - w / 2;
-		int py = y + rand()%h - h / 2;
+		int angle = PRandom::cosmetic_rng.randomInt(180);
+		int px = x + PRandom::cosmetic_rng.randomInt(w) - w / 2;
+		int py = y + PRandom::cosmetic_rng.randomInt(h) - h / 2;
 
-		int d = 30 + rand()%40;
+		int d = 30 + PRandom::cosmetic_rng.randomInt(40);
 
-		int rnd = rand()%500;
+		int rnd = PRandom::cosmetic_rng.randomInt(500);
 
 		int type = PARTICLE_POINT;
 		if (rnd > 200) type = PARTICLE_LIGHT;
@@ -77,8 +78,8 @@ void Effect_Points(double x, double y, int w, int h, u8 color) {
 
 void Effect_Feathers(double x, double y) {
 	for (int i=0;i<9;i++)//6
-		Particles_New(PARTICLE_FEATHER,x+rand()%17-rand()%17,y+rand()%20-rand()%10,
-							double(rand()%16-rand()%16)/10,double(45+rand()%45)/100,300+rand()%40,0,0);
+		Particles_New(PARTICLE_FEATHER,x+PRandom::cosmetic_rng.randomInt(17)-PRandom::cosmetic_rng.randomInt(17),y+PRandom::cosmetic_rng.randomInt(20)-PRandom::cosmetic_rng.randomInt(10),
+							double(PRandom::cosmetic_rng.randomInt(16)-PRandom::cosmetic_rng.randomInt(16))/10,double(45+PRandom::cosmetic_rng.randomInt(45))/100,300+PRandom::cosmetic_rng.randomInt(40),0,0);
 }
 
 void Effect_Splash(double x, double y, u8 color) {
@@ -88,61 +89,61 @@ void Effect_Splash(double x, double y, u8 color) {
 							(rand()%7-rand()%7)/5,(rand()%7-rand()%7)/3,
 							rand()%50+60,0.025,color);*/
 	for (int i=0;i<7;i++)
-		Particles_New(	PARTICLE_SPARK,x+rand()%17-13,y+rand()%17-13,
-							double(rand()%5-rand()%5)/4,double(rand()%4-rand()%7)/3,
-							rand()%50+40,0.025,color);//0.015
+		Particles_New(	PARTICLE_SPARK,x+PRandom::cosmetic_rng.randomInt(17)-13,y+PRandom::cosmetic_rng.randomInt(17)-13,
+							double(PRandom::cosmetic_rng.randomInt(5)-PRandom::cosmetic_rng.randomInt(5))/4,double(PRandom::cosmetic_rng.randomInt(4)-PRandom::cosmetic_rng.randomInt(7))/3,
+							PRandom::cosmetic_rng.randomInt(50)+40,0.025,color);//0.015
 
 	for (int i=0;i<20;i++)
-		Particles_New(	PARTICLE_POINT,x+rand()%17-13,y+rand()%17-13,
-							(rand()%5-rand()%5)/4.0,(rand()%2-rand()%7)/3.0,
-							rand()%50+40,0.025,color);//0.015
+		Particles_New(	PARTICLE_POINT,x+PRandom::cosmetic_rng.randomInt(17)-13,y+PRandom::cosmetic_rng.randomInt(17)-13,
+							(PRandom::cosmetic_rng.randomInt(5)-PRandom::cosmetic_rng.randomInt(5))/4.0,(PRandom::cosmetic_rng.randomInt(2)-PRandom::cosmetic_rng.randomInt(7))/3.0,
+							PRandom::cosmetic_rng.randomInt(50)+40,0.025,color);//0.015
 }
 
 void Effect_Explosion(double x, double y, u8 color) {
 	int i;
 
 	for (i=0;i<3;i++)
-		Particles_New(	PARTICLE_SMOKE,x+rand()%17-32,y+rand()%17,
-							0,double((rand()%4)+3) / -10.0,450,0.0,color);
+		Particles_New(	PARTICLE_SMOKE,x+PRandom::cosmetic_rng.randomInt(17)-32,y+PRandom::cosmetic_rng.randomInt(17),
+							0,double((PRandom::cosmetic_rng.randomInt(4))+3) / -10.0,450,0.0,color);
 
 	for (i=0;i<9;i++)//12
-		Particles_New(	PARTICLE_LIGHT,x+rand()%17-13,y+rand()%17-13,
-							double(rand()%7-rand()%7)/5.0,double(rand()%7-rand()%7)/3.0,
-							rand()%40+60,0.025,color);
+		Particles_New(	PARTICLE_LIGHT,x+PRandom::cosmetic_rng.randomInt(17)-13,y+PRandom::cosmetic_rng.randomInt(17)-13,
+							double(PRandom::cosmetic_rng.randomInt(7)-PRandom::cosmetic_rng.randomInt(7))/5.0,double(PRandom::cosmetic_rng.randomInt(7)-PRandom::cosmetic_rng.randomInt(7))/3.0,
+							PRandom::cosmetic_rng.randomInt(40)+60,0.025,color);
 
 	for (i=0;i<8;i++)//8//10
-		Particles_New(	PARTICLE_SPARK,x+rand()%17-13,y+rand()%17-13,
-							(rand()%3-rand()%3),//(rand()%7-rand()%7)/5,
-							double(rand()%7-rand()%7)/3,
-							rand()%20+60,0.015,color);//50+60
+		Particles_New(	PARTICLE_SPARK,x+PRandom::cosmetic_rng.randomInt(17)-13,y+PRandom::cosmetic_rng.randomInt(17)-13,
+							(PRandom::cosmetic_rng.randomInt(3)-PRandom::cosmetic_rng.randomInt(3)),//(rand()%7-rand()%7)/5,
+							double(PRandom::cosmetic_rng.randomInt(7)-PRandom::cosmetic_rng.randomInt(7))/3,
+							PRandom::cosmetic_rng.randomInt(20)+60,0.015,color);//50+60
 
 	for (i=0;i<20;i++)//12
-		Particles_New(	PARTICLE_POINT,x+rand()%17-13,y+rand()%17-13,
-							double(rand()%7-rand()%7)/5,double(rand()%7-rand()%7)/3,
-							rand()%40+60,0.025,color);
+		Particles_New(	PARTICLE_POINT,x+PRandom::cosmetic_rng.randomInt(17)-13,y+PRandom::cosmetic_rng.randomInt(17)-13,
+							double(PRandom::cosmetic_rng.randomInt(7)-PRandom::cosmetic_rng.randomInt(7))/5,double(PRandom::cosmetic_rng.randomInt(7)-PRandom::cosmetic_rng.randomInt(7))/3,
+							PRandom::cosmetic_rng.randomInt(40)+60,0.025,color);
 }
 
 void Effect_Smoke(double x, double y, u8 color) {
 	for (int i=0;i<3;i++)
-		Particles_New(	PARTICLE_SMOKE,x+rand()%17-32,y+rand()%17,
-							0,double((rand()%3)+3) / -10.0/*-0.3*/,450,0.0,color);
+		Particles_New(	PARTICLE_SMOKE,x+PRandom::cosmetic_rng.randomInt(17)-32,y+PRandom::cosmetic_rng.randomInt(17),
+							0,double((PRandom::cosmetic_rng.randomInt(3))+3) / -10.0/*-0.3*/,450,0.0,color);
 	for (int i=0;i<6;i++)
-		Particles_New(	PARTICLE_DUST_CLOUDS,x+rand()%30-rand()%30-10,y+rand()%30-rand()%30+10,
-							0,-0.3,rand()%50+60,0,color);
+		Particles_New(	PARTICLE_DUST_CLOUDS,x+PRandom::cosmetic_rng.randomInt(30)-PRandom::cosmetic_rng.randomInt(30)-10,y+PRandom::cosmetic_rng.randomInt(30)-PRandom::cosmetic_rng.randomInt(30)+10,
+							0,-0.3,PRandom::cosmetic_rng.randomInt(50)+60,0,color);
 }
 
 void Effect_SmokeClouds(double x, double y) {
 	for (int i=0;i<5;i++)
-		Particles_New(	PARTICLE_SMOKE,x+rand()%17-32,y+rand()%17,
-							0,double((rand()%3)+3) / -10.0/*-0.3*/,450,0.0,0);
+		Particles_New(	PARTICLE_SMOKE,x+PRandom::cosmetic_rng.randomInt(17)-32,y+PRandom::cosmetic_rng.randomInt(17),
+							0,double((PRandom::cosmetic_rng.randomInt(3))+3) / -10.0/*-0.3*/,450,0.0,0);
 }
 
 void Effect_Stars(double x, double y, u8 color) {
 	for (int i = 0; i < 5; i++)
-		Particles_New(PARTICLE_STAR,x-5, y-5, double(rand()%30-rand()%30)/15, rand()%3*-1,100,(rand()%5+5)/100.0/* 0.05*/,color);//300
+		Particles_New(PARTICLE_STAR,x-5, y-5, double(PRandom::cosmetic_rng.randomInt(30)-PRandom::cosmetic_rng.randomInt(30))/15, PRandom::cosmetic_rng.randomInt(3)*-1,100,(PRandom::cosmetic_rng.randomInt(5)+5)/100.0/* 0.05*/,color);//300
 
 	for (int i=0;i<3;i++)//12
-		Particles_New(	PARTICLE_POINT,x-5, y-5, double(rand()%30-rand()%30)/15, rand()%3*-1,100,(rand()%5+5)/100.0,color);
+		Particles_New(	PARTICLE_POINT,x-5, y-5, double(PRandom::cosmetic_rng.randomInt(30)-PRandom::cosmetic_rng.randomInt(30))/15, PRandom::cosmetic_rng.randomInt(3)*-1,100,(PRandom::cosmetic_rng.randomInt(5)+5)/100.0,color);
 }
 
 
@@ -150,20 +151,20 @@ void Effect_Stars(double x, double y, u8 color) {
 void Effect_SmokelessExplosion(double x, double y, u8 color) {
 	int i;
 	for (i=0;i<9;i++)//12
-		Particles_New(	PARTICLE_LIGHT,x+rand()%17-13,y+rand()%17-13,
-							double(rand()%7-rand()%7)/5.0,double(rand()%7-rand()%7)/3.0,
-							rand()%40+60,0.025,color);
+		Particles_New(	PARTICLE_LIGHT,x+PRandom::cosmetic_rng.randomInt(17)-13,y+PRandom::cosmetic_rng.randomInt(17)-13,
+							double(PRandom::cosmetic_rng.randomInt(7)-PRandom::cosmetic_rng.randomInt(7))/5.0,double(PRandom::cosmetic_rng.randomInt(7)-PRandom::cosmetic_rng.randomInt(7))/3.0,
+							PRandom::cosmetic_rng.randomInt(40)+60,0.025,color);
 
 	for (i=0;i<8;i++)//8//10
-		Particles_New(	PARTICLE_SPARK,x+rand()%17-13,y+rand()%17-13,
-							(rand()%3-rand()%3),//(rand()%7-rand()%7)/5,
-							double(rand()%7-rand()%7)/3,
-							rand()%20+60,0.015,color);//50+60
+		Particles_New(	PARTICLE_SPARK,x+PRandom::cosmetic_rng.randomInt(17)-13,y+PRandom::cosmetic_rng.randomInt(17)-13,
+							(PRandom::cosmetic_rng.randomInt(3)-PRandom::cosmetic_rng.randomInt(3)),//(rand()%7-rand()%7)/5,
+							double(PRandom::cosmetic_rng.randomInt(7)-PRandom::cosmetic_rng.randomInt(7))/3,
+							PRandom::cosmetic_rng.randomInt(20)+60,0.015,color);//50+60
 
 	for (i=0;i<20;i++)//12
-		Particles_New(	PARTICLE_POINT,x+rand()%17-13,y+rand()%17-13,
-							double(rand()%7-rand()%7)/5,double(rand()%7-rand()%7)/3,
-							rand()%40+60,0.025,color);
+		Particles_New(	PARTICLE_POINT,x+PRandom::cosmetic_rng.randomInt(17)-13,y+PRandom::cosmetic_rng.randomInt(17)-13,
+							double(PRandom::cosmetic_rng.randomInt(7)-PRandom::cosmetic_rng.randomInt(7))/5,double(PRandom::cosmetic_rng.randomInt(7)-PRandom::cosmetic_rng.randomInt(7))/3,
+							PRandom::cosmetic_rng.randomInt(40)+60,0.025,color);
 }
 
 

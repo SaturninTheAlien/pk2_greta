@@ -31,6 +31,8 @@ LOCAL_CPP_FEATURES += exceptions rtti
 LOCAL_SHARED_LIBRARIES := SDL3-shared SDL3_image-shared openmpt libzip lua
 LOCAL_STATIC_LIBRARIES := SDL3-Headers
 LOCAL_CPPFLAGS += -std=c++17 -DPK2_VERSION=\"1.5.4\"
+# Same floating-point results as other platforms, so replays carry over: Clang fuses a*b+c on ARM64 by default
+LOCAL_CPPFLAGS += -ffp-contract=off
 LOCAL_LDLIBS := -llog
 
 include $(BUILD_SHARED_LIBRARY)

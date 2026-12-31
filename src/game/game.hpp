@@ -11,6 +11,7 @@
 #include "sprites_handler.hpp"
 #include "levelclass.hpp"
 #include "gifts.hpp"
+#include "player_controls.hpp"
 
 const int TIME_FPS = 100; //(dec)conds * TIME_FPS = FRAMES
 const int INFO_TIME = 700;
@@ -18,6 +19,8 @@ const int INFO_TIME = 700;
 namespace sol{
 	class state;
 }
+
+class StateVisitor;
 
 class GameClass {
 
@@ -27,6 +30,15 @@ class GameClass {
 
 		LevelClass level;
 		std::string level_file;	
+
+		// Seed of PRandom::gameplay_rng for this level; a recording stores it so the run can be replayed
+		u32 seed = 0;
+
+		// The player's input for the current frame; gameplay reads input only from here
+		PlayerControls controls;
+
+		// Double speed draws every other frame; sprites animate only when drawn, so the phase is game state
+		bool skipDraw = false;
 		
 		bool game_over = false;
 		bool level_clear = false;
@@ -90,6 +102,16 @@ class GameClass {
 
 		void update(int& debug_active_sprites);
 
+		/**
+		 * @brief
+		 * Passes every value that makes up the game state to the visitor, in a fixed order.
+		 * Two runs are in the same state when every value is bit for bit the same.
+		 * Pointers are replaced by ids relative to the level and by prototype file names,
+		 * so the walk does not depend on where things are in memory.
+		 * version selects an older walk (see STATE_WALK_VERSION), for checking older recordings.
+		 */
+		void visitState(StateVisitor& visitor, int version);
+
 		void start();
 		void finish();
 
@@ -144,6 +166,17 @@ class GameClass {
 		}
 
 		void exposePlayerToAIs();
+		void seedGameplayRandom();
+		void applyAction(GameAction action);
+
+		// SpriteClass::getNextId() when the level was created; sprite ids in visitState are relative to it
+		std::size_t firstSpriteId = 0;
+
+		// Touchscreen gift buttons act once per press
+		bool touchGiftWasPressed = false;
+		bool touchTabWasPressed = false;
+
+		std::vector<GameAction> pendingActions;
 
 		nlohmann::json toJson()const;
 		void fromJson(const nlohmann::json& j);

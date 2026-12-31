@@ -28,9 +28,13 @@
 #include "engine/PDraw.hpp"
 #include "engine/PInput.hpp"
 #include "engine/PFilesystem.hpp"
+#include "engine/PRandom.hpp"
+#include "game/state_hash.hpp"
+#include "game/replay.hpp"
 
 
 #include "lua/pk2_lua.hpp"
+#include "lua/life.hpp"
 #include "lua/lua_game_events.hpp"
 
 #include <optional>
@@ -48,6 +52,8 @@ GameClass *Game = nullptr;
 
 GameClass::GameClass(int idx) : spritePrototypes(Episode)
 {
+	// Before anything random happens: the proxy level choice below already rolls
+	this->seedGameplayRandom();
 
 	this->level_id = idx;
 	this->level_file = Episode->getLevelFilename(idx, true);
@@ -60,6 +66,7 @@ GameClass::GameClass(int idx) : spritePrototypes(Episode)
 
 GameClass::GameClass(std::string level_file) : spritePrototypes(Episode)
 {
+	this->seedGameplayRandom();
 
 	this->repeating = true;
 
@@ -120,35 +127,22 @@ void GameClass::exposePlayerToAIs(){
 
 void GameClass::onKeyPressed(const PInput::Key& key){
 
-	if(this->game_over || this->level_clear){
-		if (this->exit_timer > 4)
-			this->exit_timer = 4;
-
-	} else {
-		InputSettingsMulti input = Settings.getInput();
-		if(input.open_gift.wasPressed(key)){
-
-			if(this->giftCooldown==0){
-				this->gifts.use(this->playerSprite->level_sector->sprites, this->playerSprite);	
-				this->giftCooldown = 9;
-			}	
-		}
-		else if(input.pauseGame.wasPressed(key)){
-			this->paused = !this->paused;
-		}
-		else if(input.commitSuicide.wasPressed(key) && !this->paused){
-			if (!config_txt.silent_suicide){
-				this->playerSprite->damage_taken = this->playerSprite->energy;
-				this->playerSprite->damage_taken_type = DAMAGE_SELF_DESTRUCTION;
-				this->playerSprite->self_destruction = true;
-			}else{
-				this->playerSprite->energy = 0;
-				this->playerSprite->removed = true;
-			}
-		}
-		else if(input.cycleGifts.wasPressed(key)){
-			this->gifts.changeOrder();
-		}
+	// Queued, and applied at the start of the next update with the rest of the frame's controls
+	InputSettingsMulti input = Settings.getInput();
+	if(input.open_gift.wasPressed(key)){
+		this->pendingActions.push_back(GameAction::OPEN_GIFT);
+	}
+	else if(input.pauseGame.wasPressed(key)){
+		this->pendingActions.push_back(GameAction::PAUSE);
+	}
+	else if(input.commitSuicide.wasPressed(key)){
+		this->pendingActions.push_back(GameAction::SUICIDE);
+	}
+	else if(input.cycleGifts.wasPressed(key)){
+		this->pendingActions.push_back(GameAction::CYCLE_GIFTS);
+	}
+	else{
+		this->pendingActions.push_back(GameAction::OTHER);
 	}
 
 	if (dev_mode){
@@ -248,8 +242,61 @@ void GameClass::onKeyPressed(const PInput::Key& key){
 	}
 }
 
+void GameClass::applyAction(GameAction action)
+{
+	if(this->game_over || this->level_clear){
+		if (this->exit_timer > 4)
+			this->exit_timer = 4;
+		return;
+	}
+
+	switch(action){
+	case GameAction::OPEN_GIFT:
+		if(this->giftCooldown==0){
+			this->gifts.use(this->playerSprite->level_sector->sprites, this->playerSprite);	
+			this->giftCooldown = 9;
+		}
+		break;
+	case GameAction::PAUSE:
+		this->paused = !this->paused;
+		break;
+	case GameAction::SUICIDE:
+		if(this->paused){
+			break;
+		}
+		if (!config_txt.silent_suicide){
+			this->playerSprite->damage_taken = this->playerSprite->energy;
+			this->playerSprite->damage_taken_type = DAMAGE_SELF_DESTRUCTION;
+			this->playerSprite->self_destruction = true;
+		}else{
+			this->playerSprite->energy = 0;
+			this->playerSprite->removed = true;
+		}
+		break;
+	case GameAction::CYCLE_GIFTS:
+		this->gifts.changeOrder();
+		break;
+	case GameAction::OTHER:
+		break;
+	}
+}
+
 void GameClass::update(int &debug_active_sprites)
 {
+	if(Replay::isReplaying()){
+		this->controls = Replay::nextControls();
+	}
+	else{
+		this->controls = PlayerControls::read();
+		this->controls.actions.swap(this->pendingActions);
+	}
+	this->pendingActions.clear();
+	Replay::recordControls(this->controls);
+
+	for(GameAction action: this->controls.actions){
+		this->applyAction(action);
+	}
+
 	this->exposePlayerToAIs();
 
 	if(dev_mode){
@@ -279,18 +326,16 @@ void GameClass::update(int &debug_active_sprites)
 
 	if(Settings.touchscreen_mode){
 
-		static bool useGiftWasPressed = false;
-		if(TouchScreenControls.gift && !useGiftWasPressed){
+		if(this->controls.touchGift && !this->touchGiftWasPressed){
 			this->gifts.use(this->playerSprite->level_sector->sprites, this->playerSprite);				
 		}
-		useGiftWasPressed = TouchScreenControls.gift;
+		this->touchGiftWasPressed = this->controls.touchGift;
 
 
-		static bool cycleGiftsWasPressed = false;
-		if(TouchScreenControls.tab && !cycleGiftsWasPressed){
+		if(this->controls.touchTab && !this->touchTabWasPressed){
 			this->gifts.changeOrder();
 		}
-		cycleGiftsWasPressed = TouchScreenControls.tab;
+		this->touchTabWasPressed = this->controls.touchTab;
 	}
 
 	if (!this->level_clear && (!this->has_time || this->timeout > 0))
@@ -299,7 +344,11 @@ void GameClass::update(int &debug_active_sprites)
 		this->tiles_animation_counter = 1 + this->tiles_animation_counter % 34;
 	}
 
-	this->updateCamera();
+	// A paused game keeps its camera still: the camera decides which sprites are awake, and shaking it rolls the
+	// gameplay generator, so a moving camera would let the length of a pause change the game.
+	if (!this->paused){
+		this->updateCamera();
+	}
 	Update_GameSFX();
 
 	/***
@@ -545,6 +594,151 @@ void GameClass::startSupermodeMusic()
 	}
 }
 
+void GameClass::seedGameplayRandom()
+{
+	this->seed = level_seed.has_value() ? *level_seed : PRandom::makeSeed();
+	PRandom::gameplay_rng.setSeed(this->seed);
+	PLog::Write(PLog::INFO, "PK2", "Level seed: %u", this->seed);
+
+	this->firstSpriteId = SpriteClass::getNextId();
+}
+
+static s64 relativeSpriteId(const SpriteClass* sprite, std::size_t firstId)
+{
+	return sprite == nullptr ? -1 : static_cast<s64>(sprite->id) - static_cast<s64>(firstId);
+}
+
+static std::string prototypeName(const PrototypeClass* prototype)
+{
+	return prototype == nullptr ? std::string() : prototype->filename;
+}
+
+void GameClass::visitState(StateVisitor& v, int version)
+{
+	v.begin("game", 0);
+	v.integer("game_over", this->game_over);
+	v.integer("level_clear", this->level_clear);
+	v.integer("exit_timer", this->exit_timer);
+	v.integer("timeout", this->timeout);
+	v.integer("frame_count", static_cast<s64>(this->frame_count));
+	v.integer("tiles_animation_counter", this->tiles_animation_counter);
+	v.integer("degree", degree);
+	v.integer("button1", this->button1);
+	v.integer("button2", this->button2);
+	v.integer("button3", this->button3);
+	v.integer("score", this->score);
+	v.integer("score_increment", this->score_increment);
+	v.integer("apples_count", this->apples_count);
+	v.integer("apples_got", this->apples_got);
+	v.integer("keys", this->keys);
+	v.integer("enemies", this->enemies);
+	v.integer("paused", this->paused);
+	v.integer("change_skulls", this->change_skulls);
+	v.integer("event1", this->event1);
+	v.integer("event2", this->event2);
+	v.integer("gift_cooldown", this->giftCooldown);
+	v.integer("camera_x", this->camera_x);
+	v.integer("camera_y", this->camera_y);
+	v.real("dcamera_x", this->dcamera_x);
+	v.real("dcamera_y", this->dcamera_y);
+	v.real("dcamera_a", this->dcamera_a);
+	v.real("dcamera_b", this->dcamera_b);
+	v.integer("vibration", this->vibration);
+	v.integer("button_vibration", this->button_vibration);
+	v.integer("info_timer", this->info_timer);
+	v.text("info_text", this->info_text);
+	v.integer("last_checkpoint", relativeSpriteId(this->lastCheckpoint, this->firstSpriteId));
+	if (version >= 2) {
+		v.integer("touch_gift_was_pressed", this->touchGiftWasPressed);
+		v.integer("touch_tab_was_pressed", this->touchTabWasPressed);
+		v.integer("skip_draw", this->skipDraw);
+		// The fade decides on which frame a finished level is left
+		v.real("screen_alpha", Screen_Alpha());
+		v.integer("fading", Is_Fading());
+	}
+	v.integer("random_calls", static_cast<s64>(PRandom::gameplay_rng.getCalls()));
+
+	v.integer("gifts", this->gifts.count());
+	for (int i = 0; i < this->gifts.count(); ++i) {
+		v.text("gift", prototypeName(this->gifts.get(i)));
+	}
+
+	if (version >= 2) {
+		PK2lua::VisitGameOfLifeState(v);
+	}
+
+	for (std::size_t si = 0; si < this->level.sectors.size(); ++si) {
+		const LevelSector* sector = this->level.sectors[si];
+
+		v.begin("sector", static_cast<s64>(si));
+		v.bytes("background_tiles", sector->background_tiles, sector->size());
+		v.bytes("foreground_tiles", sector->foreground_tiles, sector->size());
+		v.bytes("sprite_tiles", sector->sprite_tiles, sector->size());
+
+		// In list order: the update order is part of the state
+		for (const SpriteClass* s : sector->sprites.Sprites_List) {
+			v.begin("sprite", relativeSpriteId(s, this->firstSpriteId));
+			v.text("prototype", prototypeName(s->prototype));
+			v.integer("player_c", s->player_c);
+			v.integer("active", s->active);
+			v.integer("removed", s->removed);
+			v.real("orig_x", s->orig_x);
+			v.real("orig_y", s->orig_y);
+			v.real("x", s->x);
+			v.real("y", s->y);
+			v.real("a", s->a);
+			v.real("b", s->b);
+			v.integer("flip_x", s->flip_x);
+			v.integer("flip_y", s->flip_y);
+			v.integer("jump_timer", s->jump_timer);
+			v.integer("can_move_up", s->can_move_up);
+			v.integer("can_move_down", s->can_move_down);
+			v.integer("can_move_right", s->can_move_right);
+			v.integer("can_move_left", s->can_move_left);
+			v.integer("edge_on_the_left", s->edge_on_the_left);
+			v.integer("edge_on_the_right", s->edge_on_the_right);
+			v.integer("energy", s->energy);
+			v.integer("parent", relativeSpriteId(s->parent_sprite, this->firstSpriteId));
+			v.integer("target", relativeSpriteId(s->target_sprite, this->firstSpriteId));
+			v.real("weight", s->weight);
+			v.real("weight_button", s->weight_button);
+			v.integer("crouched", s->crouched);
+			v.integer("damage_timer", s->damage_timer);
+			v.integer("invisible_timer", s->invisible_timer);
+			v.integer("super_mode_timer", s->super_mode_timer);
+			v.integer("charging_timer", s->charging_timer);
+			v.integer("attack1_timer", s->attack1_timer);
+			v.integer("attack2_timer", s->attack2_timer);
+			v.integer("in_water", s->in_water);
+			v.integer("swimming", s->swimming);
+			v.integer("max_speed_available", s->max_speed_available);
+			v.integer("hidden", s->hidden);
+			v.real("initial_weight", s->initial_weight);
+			v.integer("damage_taken", s->damage_taken);
+			v.integer("damage_taken_type", s->damage_taken_type);
+			v.integer("enemy", s->enemy);
+			v.text("ammo1", prototypeName(s->ammo1));
+			v.text("ammo2", prototypeName(s->ammo2));
+			v.integer("seen_player_x", s->seen_player_x);
+			v.integer("seen_player_y", s->seen_player_y);
+			v.integer("action_timer", s->action_timer);
+			v.integer("animation_index", s->animation_index);
+			v.integer("current_sequence", s->current_sequence);
+			v.integer("frame_timer", s->frame_timer);
+			v.integer("mutation_timer", s->mutation_timer);
+			v.integer("respawn_timer", s->respawn_timer);
+			v.integer("current_command", static_cast<s64>(s->current_command));
+			v.integer("command_timer", s->command_timer);
+			v.integer("self_destruction", s->self_destruction);
+			v.integer("initial_update", s->initial_update);
+			v.integer("legacy_indestructible_ammo", s->legacy_indestructible_ammo);
+			v.integer("can_collect_bonuses", s->can_collect_bonuses);
+			v.integer("can_push_bonuses", s->can_push_bonuses);
+			v.integer("original", s->original);
+		}
+	}
+}
+
 void GameClass::start()
 {
 	if (this->started)
@@ -572,7 +766,7 @@ void GameClass::start()
 	 */
 	if (this->level.lua_script != "")
 	{
-		this->lua = PK2lua::CreateGameLuaVM(this->level.lua_script);
+		this->lua = PK2lua::CreateGameLuaVM(this->level.lua_script, this->seed);
 	}
 	else
 	{
@@ -803,7 +997,7 @@ void GameClass::selectStart(double &pos_x, double &pos_y, u32 &sector)
 	int selected_start = 0;
 	if (startSigns.size() > 1)
 	{
-		selected_start = rand() % startSigns.size();
+		selected_start = PRandom::gameplay_rng.randomInt(static_cast<int>(startSigns.size()));
 	}
 
 	if (startSigns.size() > 0)
@@ -833,7 +1027,7 @@ SpriteClass *GameClass::selectTeleporter(SpriteClass *entryTelporter, PrototypeC
 	else if (teleporters.size() == 1)
 		return teleporters[0];
 	else
-		return teleporters[rand() % teleporters.size()];
+		return teleporters[PRandom::gameplay_rng.randomInt(static_cast<int>(teleporters.size()))];
 }
 
 void GameClass::teleportPlayer(double x, double y, LevelSector *sector)
@@ -1002,16 +1196,16 @@ void GameClass::updateCamera()
 
 	if (this->vibration > 0)
 	{
-		this->dcamera_x += (rand() % this->vibration - rand() % this->vibration) / 5;
-		this->dcamera_y += (rand() % this->vibration - rand() % this->vibration) / 5;
+		this->dcamera_x += PRandom::gameplay_rng.randomSpread(this->vibration) / 5;
+		this->dcamera_y += PRandom::gameplay_rng.randomSpread(this->vibration) / 5;
 
 		this->vibration--;
 	}
 
 	if (this->button_vibration > 0)
 	{
-		this->dcamera_x += (rand() % 9 - rand() % 9); // 3
-		this->dcamera_y += (rand() % 9 - rand() % 9);
+		this->dcamera_x += PRandom::gameplay_rng.randomSpread(9); // 3
+		this->dcamera_y += PRandom::gameplay_rng.randomSpread(9);
 
 		this->button_vibration--;
 	}

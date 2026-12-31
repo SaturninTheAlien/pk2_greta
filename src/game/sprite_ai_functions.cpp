@@ -12,6 +12,7 @@
 #include "engine/PSound.hpp"
 #include "language.hpp"
 #include "settings/config_txt.hpp"
+#include "engine/PRandom.hpp"
 
 namespace AI_Functions{
 
@@ -20,37 +21,37 @@ SpriteClass*player_invisible = nullptr;
 
 
 void Rooster(SpriteClass*s){
-    if (rand()%50 == 10 && s->a != 0)
+    if (PRandom::gameplay_rng.randomInt(50) == 10 && s->a != 0)
         s->a /= 1.1;
 
-    if (rand()%150 == 10 && s->b == 0 && s->jump_timer == 0 && s->can_move_up)
+    if (PRandom::gameplay_rng.randomInt(150) == 10 && s->b == 0 && s->jump_timer == 0 && s->can_move_up)
     {
         s->jump_timer = 1;
         while (s->a == 0)
-            s->a = rand()%2 - rand()%2;
+            s->a = PRandom::gameplay_rng.randomSpread(2);
     }
 
-    if (rand()%20 == 1 && s->b == 0 && s->jump_timer == 0 && !s->can_move_right && !s->flip_x)
+    if (PRandom::gameplay_rng.randomInt(20) == 1 && s->b == 0 && s->jump_timer == 0 && !s->can_move_right && !s->flip_x)
     {
         s->jump_timer = 1;
         while (s->a == 0)
-            s->a = rand()%2;
+            s->a = PRandom::gameplay_rng.randomInt(2);
     }
 
-    if (rand()%20 == 1 && s->b == 0 && s->jump_timer == 0 && !s->can_move_left && s->flip_x)
+    if (PRandom::gameplay_rng.randomInt(20) == 1 && s->b == 0 && s->jump_timer == 0 && !s->can_move_left && s->flip_x)
     {
         s->jump_timer = 1;
         while (s->a == 0)
-            s->a = rand()%2 * -1;
+            s->a = PRandom::gameplay_rng.randomInt(2) * -1;
     }
 
-    if (rand()%200 == 10)
-        s->a = rand()%2 - rand()%2;
+    if (PRandom::gameplay_rng.randomInt(200) == 10)
+        s->a = PRandom::gameplay_rng.randomSpread(2);
 
     if (s->jump_timer == s->prototype->max_jump && s->a == 0)
     {
         while (s->a == 0)
-            s->a = rand()%2 - rand()%2;
+            s->a = PRandom::gameplay_rng.randomSpread(2);
     }
 
     if (s->a < 0)
@@ -280,12 +281,15 @@ void Look_For_Cliffs(SpriteClass*s){
 }
 
 void Random_Change_Dir_H(SpriteClass*s){
-    if (rand()%150 == 1)
+    if (PRandom::gameplay_rng.randomInt(150) == 1)
     {
         int max = (int)(s->prototype->max_speed / 4);
 
-        while (s->a == 0 && max > 0)
-            s->a = rand()%max+1 - rand()%max+1;
+        while (s->a == 0 && max > 0) {
+            int first = PRandom::gameplay_rng.randomInt(max);
+            int second = PRandom::gameplay_rng.randomInt(max);
+            s->a = first+1 - second+1;
+        }
     }
 }
 
@@ -298,7 +302,7 @@ void Random_Turning(SpriteClass*s){
 
 
 void Random_Jump(SpriteClass*s){
-    if (rand()%150 == 10 && s->b == 0 && s->jump_timer == 0 && s->can_move_up){
+    if (PRandom::gameplay_rng.randomInt(150) == 10 && s->b == 0 && s->jump_timer == 0 && s->can_move_up){
         s->jump_timer = 1;
     }
 }
@@ -861,7 +865,7 @@ void Self_Transformation_Random_Prototype(SpriteClass* s){
 		
 		if (s->mutation_timer/*charging_timer*/ == 1)
 		{
-			PrototypeClass* transformation = rand() % 2 == 0 ? s->prototype->transformation : s->prototype->ammo2;
+			PrototypeClass* transformation = PRandom::gameplay_rng.randomInt(2) == 0 ? s->prototype->transformation : s->prototype->ammo2;
 			if(s->transformTo(transformation)){
 				s->charging_timer = 0;
 				s->animation_index = -1;
@@ -871,7 +875,7 @@ void Self_Transformation_Random_Prototype(SpriteClass* s){
 	}
 
 	else{
-		PrototypeClass* transformation = rand() % 2 == 0 ? s->prototype->transformation : s->prototype->ammo2;
+		PrototypeClass* transformation = PRandom::gameplay_rng.randomInt(2) == 0 ? s->prototype->transformation : s->prototype->ammo2;
 		if(s->transformTo(transformation)){
 			s->charging_timer = 0;
 			s->animation_index = -1;
@@ -883,7 +887,7 @@ void Self_Transformation_Random_Prototype(SpriteClass* s){
 
 void Random_Move_Vert_Hori(SpriteClass* s){
 
-	if (rand()%150 == 1 || s->action_timer == 1)
+	if (PRandom::gameplay_rng.randomInt(150) == 1 || s->action_timer == 1)
 	if ((int)s->a == 0 || (int)s->b == 0)
 	{
 		int max = (int)s->prototype->max_speed;
@@ -891,10 +895,10 @@ void Random_Move_Vert_Hori(SpriteClass* s){
 		if (max != 0)
 		{
 			while (s->a == 0)
-				s->a = rand()%(max+1) - rand()%(max+1);
+				s->a = PRandom::gameplay_rng.randomSpread(max+1);
 
 			while (s->b == 0)
-				s->b = rand()%(max+1) - rand()%(max+1);
+				s->b = PRandom::gameplay_rng.randomSpread(max+1);
 
 			//a /= 3.0;
 			//b /= 3.0;
@@ -1293,18 +1297,18 @@ void InfiniteEnergy(SpriteClass*s){
 
 void RandomStartDirection(SpriteClass*sprite){
 
-	sprite->a = ((rand() % 2 )*2 - 1) * sprite->prototype->max_speed / 3.5;
+	sprite->a = (PRandom::gameplay_rng.randomInt(2)*2 - 1) * sprite->prototype->max_speed / 3.5;
 	
 	/*while (sprite->a == 0) {
-		sprite->a = ((rand()%2 - rand()%2) * sprite->prototype->max_speed) / 3.5;//2;
+		sprite->a = (PRandom::gameplay_rng.randomSpread(2) * sprite->prototype->max_speed) / 3.5;//2;
 	}*/
 }
 
 void RandomStartDirectionVert(SpriteClass*sprite){
-	sprite->b = ((rand() % 2 )*2 - 1) * sprite->prototype->max_speed / 3.5;
+	sprite->b = (PRandom::gameplay_rng.randomInt(2)*2 - 1) * sprite->prototype->max_speed / 3.5;
 	
 	/*while (sprite->b == 0) {
-		sprite->b = ((rand()%2 - rand()%2) * sprite->prototype->max_speed) / 3.5;//2;
+		sprite->b = (PRandom::gameplay_rng.randomSpread(2) * sprite->prototype->max_speed) / 3.5;//2;
 	}*/
 }
 
@@ -1386,9 +1390,9 @@ void ThrowableWeapon(SpriteClass*sprite, SpriteClass*shooter){
 		}
 		else { // or, in the case of an enemy
 			if (!shooter->flip_x)
-				sprite->a = 1 + rand()%(int)sprite->prototype->max_speed;
+				sprite->a = 1 + PRandom::gameplay_rng.randomInt((int)sprite->prototype->max_speed);
 			else
-				sprite->a = -1 - rand()%-(int)sprite->prototype->max_speed;
+				sprite->a = -1 - PRandom::gameplay_rng.randomInt(-(int)sprite->prototype->max_speed);
 		}
 	}
 	else{
@@ -1438,11 +1442,12 @@ void StaticProjectile(SpriteClass*sprite, SpriteClass*shooter){
 
 
 void ProjectileAimRandomly(SpriteClass*sprite, SpriteClass*){
-	double angle = (double(rand())/RAND_MAX) * 2 * M_PI;
+	// From the fixed table, in 2 degree steps: cos() and sin() differ in the last bit between C libraries
+	int entry = PRandom::gameplay_rng.randomInt(360);
 	double v = sprite->prototype->max_speed;
 
-	sprite->a = v * cos(angle);
-	sprite->b = v * sin(angle);
+	sprite->a = v * cos_table(entry) / 33.0;
+	sprite->b = v * sin_table(entry) / 33.0;
 }
 
 void ProjectileAimAtPlayer(SpriteClass*sprite, SpriteClass*shooter){

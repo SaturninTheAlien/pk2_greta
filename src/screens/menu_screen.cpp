@@ -30,6 +30,7 @@
 
 
 #include "keyboard_navigation.hpp"
+#include "engine/PRandom.hpp"
 
 void MenuScreen::Draw_BGSquare(int left, int top, int right, int bottom, u8 pvari){
 	
@@ -235,8 +236,8 @@ void MenuScreen::drawBoolBoxGroup(bool& value, bool&changed, const std::string& 
 int MenuScreen::Draw_BackNext(int x, int y) {
 	int val = 45;
 
-	int randx = rand()%3 - rand()%3;
-	int randy = rand()%3 - rand()%3;
+	int randx = PRandom::cosmetic_rng.randomInt(3) - PRandom::cosmetic_rng.randomInt(3);
+	int randy = PRandom::cosmetic_rng.randomInt(3) - PRandom::cosmetic_rng.randomInt(3);
 
 
 	const Point2D& mousePos = PInput::InputSystem::instance().getMousePos();
@@ -288,8 +289,8 @@ int MenuScreen::Draw_Radio(int x, int y, int num, int sel) {
 	
 	int val = 50;
 
-	int randx = rand()%3 - rand()%3;
-	int randy = rand()%3 - rand()%3;
+	int randx = PRandom::cosmetic_rng.randomInt(3) - PRandom::cosmetic_rng.randomInt(3);
+	int randy = PRandom::cosmetic_rng.randomInt(3) - PRandom::cosmetic_rng.randomInt(3);
 
 
 	const Point2D& mousePos = PInput::InputSystem::instance().getMousePos();

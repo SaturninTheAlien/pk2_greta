@@ -14,6 +14,7 @@
 #include "settings/settings.hpp"
 #include "sfx.hpp"
 #include "utils/open_browser.hpp"
+#include "engine/PRandom.hpp"
 
 namespace PK2gui{
 
@@ -319,7 +320,7 @@ bool TextInput::draw(const std::string& title, int tx_start, int ty_start, bool 
 	PDraw::screen_fill(tx_start-2, ty_start-2, tx_end+4, ty_end+4, 0);
 	PDraw::screen_fill(tx_start, ty_start, tx_end, ty_end, mouse_on_text? 54:50);
 
-	int cursorX = this->selectedIndex * 15 + tx_start + rand() % 2;
+	int cursorX = this->selectedIndex * 15 + tx_start + PRandom::cosmetic_rng.randomInt(2);
 	bool overwriteCell = this->overwrite && this->selectedIndex < capacity;
 
 	if (this->editing && overwriteCell) { // Overwrite mode: a block behind the character
@@ -444,8 +445,8 @@ bool LinksMenu::drawButton(int x, int y, const PDraw::RECT& rect, const std::str
 
 		PDraw::font_write_line(fontti1, label, label_x, label_y);
 
-		x += rand()%3 - rand()%3;
-		y += rand()%3 - rand()%3;
+		x += PRandom::cosmetic_rng.randomInt(3) - PRandom::cosmetic_rng.randomInt(3);
+		y += PRandom::cosmetic_rng.randomInt(3) - PRandom::cosmetic_rng.randomInt(3);
 		return true;
 	}
 

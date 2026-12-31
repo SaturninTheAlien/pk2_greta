@@ -27,6 +27,7 @@
 #include "system.hpp"
 #include "settings/settings.hpp"
 #include "settings/config_txt.hpp"
+#include "game/replay.hpp"
 
 PlayingScreen::PlayingScreen(){
 
@@ -457,12 +458,10 @@ void PlayingScreen::Loop(){
 
 	Game->update(this->debug_active_sprites);
 
-	static bool skip_frame = false;
+	if (Settings.double_speed) Game->skipDraw = !Game->skipDraw;
+	else Game->skipDraw = false;
 
-	if (Settings.double_speed) skip_frame = !skip_frame;
-	else skip_frame = false;
-
-	if (!skip_frame) {
+	if (!Game->skipDraw) {
 
 		this->Draw();
 
@@ -476,6 +475,18 @@ void PlayingScreen::Loop(){
 
 		Piste::ignore_frame();
 
+	}
+
+	// A replay runs through a pause at full speed instead of making the viewer sit through it. The frame is still
+	// drawn, because drawing also updates background sprites; only showing it and waiting for the next one are skipped.
+	if (Game->paused && Replay::isReplaying()) {
+		Piste::ignore_frame();
+	}
+
+	// Frames after Esc only fade the screen out on the way to quitting; quitting is not a recorded input, so they
+	// are neither recorded nor checked.
+	if (!closing_game) {
+		Replay::endFrame(*Game);
 	}
 	
 	if (Game->exit_timer == 1 && !Is_Fading()) {

@@ -80,6 +80,8 @@ void get_window_position(int* x, int* y);
 int  set_vsync(bool set);
 bool is_vsync();
 
+// Create the window hidden (headless runs). Call before init().
+void set_hidden(bool set);
 void init(int width, int height, const char* name, const char* icon);
 void terminate();
 void update(void* _buffer8);

@@ -22,6 +22,11 @@ class SpriteClass{
 private:
     static std::size_t ID_COUNTER;
 public:
+    // The id the next sprite will get
+    static std::size_t getNextId(){
+        return ID_COUNTER;
+    }
+
     std::size_t id = 0;
 
     bool    active       = false;           // if the sprite is acting

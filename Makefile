@@ -36,6 +36,10 @@ CXXFLAGS += -Wall
 # Standart:
 CXXFLAGS += --std=c++17 -fPIC
 
+# Same floating-point results on every platform, so replays carry over: no fused multiply-add
+# (Clang fuses a*b+c by default where the CPU has FMA, e.g. ARM64), and never -ffast-math
+CXXFLAGS += -ffp-contract=off
+
 
 # SDL3, libzip, lua and libopenmpt
 CXXFLAGS += $(shell pkg-config sdl3 libzip lua libopenmpt --cflags)

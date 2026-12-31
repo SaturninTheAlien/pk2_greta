@@ -6,6 +6,7 @@
 #include <array>
 #include "bg_particle.hpp"
 #include "system.hpp"
+#include "engine/PRandom.hpp"
 
 namespace BG_Particles{
 
@@ -17,10 +18,10 @@ void Init(int weather, int rain_color){
 	for(BgParticle& particle: bg_particles){
 		particle.setType(BGPARTICLE_NOTHING);
 
-		particle.x = rand()%screen_width;
-		particle.y = rand()%screen_height;
-		particle.a = rand()%10-rand()%10;
-		particle.b = rand()%9+1;
+		particle.x = PRandom::cosmetic_rng.randomInt(screen_width);
+		particle.y = PRandom::cosmetic_rng.randomInt(screen_height);
+		particle.a = PRandom::cosmetic_rng.randomInt(10)-PRandom::cosmetic_rng.randomInt(10);
+		particle.b = PRandom::cosmetic_rng.randomInt(9)+1;
 	}
 
 	if (weather == WEATHER_RAIN || weather == WEATHER_RAIN_LEAVES){
@@ -33,14 +34,14 @@ void Init(int weather, int rain_color){
 	
 	if(weather == WEATHER_LEAVES || weather == WEATHER_RAIN_LEAVES){
 		for( std::size_t i = 0; i < bg_particles.size() / 8; i++){
-			bg_particles[i].setType(BGPARTICLE_LEAF1 + rand()%4);
+			bg_particles[i].setType(BGPARTICLE_LEAF1 + PRandom::cosmetic_rng.randomInt(4));
 		}			
 	}
 
 	if (weather == WEATHER_SNOW){
 		std::size_t i = 0;
 		while(i < bg_particles.size() / 3){
-			bg_particles[i].setType(BGPARTICLE_FLAKE1 + rand()%2+1);
+			bg_particles[i].setType(BGPARTICLE_FLAKE1 + PRandom::cosmetic_rng.randomInt(2)+1);
 			++i;
 		}
 
@@ -52,9 +53,9 @@ void Init(int weather, int rain_color){
 
 	else if(weather == WEATHER_DANDELIONS){
 		for( std::size_t i = 0; i < bg_particles.size() / 6; i++){
-			bg_particles[i].setType(BGPARTICLE_DANDELION1 + rand() % 3);
-			bg_particles[i].b = double(rand()%18 - 7)/10;
-			bg_particles[i].a = double(rand()%17 - 8)/10;
+			bg_particles[i].setType(BGPARTICLE_DANDELION1 + PRandom::cosmetic_rng.randomInt(3));
+			bg_particles[i].b = double(PRandom::cosmetic_rng.randomInt(18) - 7)/10;
+			bg_particles[i].a = double(PRandom::cosmetic_rng.randomInt(17) - 8)/10;
 		}
 	}
 }

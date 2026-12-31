@@ -21,6 +21,7 @@
 #include "3rd_party/sol.hpp"
 
 #include "lua/lua_sprite_commands.hpp"
+#include "engine/PRandom.hpp"
 
 namespace SpriteCommands{
 
@@ -219,7 +220,7 @@ private:
 bool WaitRandomCommand::execute(SpriteClass*sprite){
     if(sprite->command_timer==-1){
         int t = this->timer_max+1 - this->timer_min;
-        sprite->command_timer = rand()%t + this->timer_min;
+        sprite->command_timer = PRandom::gameplay_rng.randomInt(t) + this->timer_min;
     }
 
     if(sprite->command_timer==0){
